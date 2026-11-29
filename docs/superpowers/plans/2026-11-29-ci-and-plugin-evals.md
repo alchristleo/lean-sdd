@@ -76,4 +76,5 @@ COORD AC5 baseline bd62e10 pre-existing: old 0/3, new 0/3 (dispatch ok, regex fa
 COORD AC4 D6 command rc 0, 9/9 score 1.0, $1.33; T3 runs 25/30, eval cost ~$2.0
 T3 fix 6f7e975 sdd-reviewer fix-needed must: AC6 grep 4 hits in evals comments
 T3 coord 26656af reword 4 comments; AC6 empty; comments-nit mutation caught by selftest
+T3 done d734ca6 sdd-reviewer-lite approve (coord 26656af ok; nit wording applied)
 
