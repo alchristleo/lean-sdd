@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Local acceptance checks. Usage: test/check.sh <guard|export|readme|hero|compare|install|fieldnotes|lite|version|version-selftest>
+# Local acceptance checks. Usage: test/check.sh <guard|export|readme|hero|compare|install|fieldnotes|lite|version|version-selftest|ci|ci-selftest>
 # export (AC5): the 8 diagram assets exist, pairs differ, no <script, no external refs.
 # guard (AC11): status-line sample -> cache -> usage-guard hook, in a temp state dir.
 # version [repo] (AC13, also run by lite): shipped files changed since the last v* tag need a version bump.
@@ -298,6 +298,72 @@ lite() {
   return "$fail"
 }
 
+# ci_lint <workflow file>: text lint of the CI workflow (AC1, AC3). No YAML parser.
+ci_lint() {
+  local f=$1 fail=0 keys perm bad subs s usage
+  keys=$(awk '/^on:/ { on = 1; next } /^[^ #]/ { on = 0 } on && /^  [a-z_]+:/ { sub(/^  /, ""); sub(/:.*/, ""); printf "%s ", $0 }' "$f")
+  [ "$keys" = "pull_request push " ] && grep -q '^    branches: \[main\]$' "$f"
+  verdict $? "triggers are pull_request and push to main only" "triggers: ${keys:-none}, want pull_request and push (branches: [main])"
+  perm=$(awk '/^permissions:/ { print; on = 1; next } on && /^[^ #]/ { on = 0 } on && NF && !/^ *#/' "$f")
+  [ "$perm" = $'permissions:\n  contents: read' ]
+  verdict $? "top-level permissions: contents: read" "top-level permissions is not exactly contents: read"
+  ! grep -q 'secrets\.' "$f"
+  verdict $? "no secrets reference" "secrets. reference present"
+  ! grep -q 'github\.event' "$f"
+  verdict $? "no github.event expression" "github.event expression present"
+  bad=$(grep -E '^[[:space:]]*(- )?uses:' "$f" | grep -vE 'uses: [^@ ]+@[0-9a-f]{40} # v[0-9]+\.[0-9]+\.[0-9]+$')
+  [ -z "$bad" ]
+  verdict $? "every uses: is a 40-hex sha with a version comment" "uses: not sha-pinned with a version comment: $bad"
+  grep -q '^ *fetch-depth: 0$' "$f"
+  verdict $? "checkout fetch-depth: 0" "missing fetch-depth: 0"
+  grep -q '^ *persist-credentials: false$' "$f"
+  verdict $? "checkout persist-credentials: false" "missing persist-credentials: false"
+  grep -q '^    timeout-minutes: 10$' "$f"
+  verdict $? "job timeout-minutes: 10" "missing timeout-minutes: 10"
+  usage=$(grep -m1 '^  \*) echo "usage: test/check.sh ' "$ROOT/test/check.sh" | sed 's/.*test\/check\.sh //; s/".*//')
+  subs=${usage//|/ }
+  for s in $subs; do
+    if grep -qE "^[[:space:]]*(- )?run: test/check\.sh $s\$" "$f" || grep -qE "^[[:space:]]*# excluded: $s: ." "$f"; then
+      echo "ok   subcommand $s is run or excluded"
+    else
+      echo "FAIL subcommand $s is neither run nor excluded"; fail=1
+    fi
+  done
+  return "$fail"
+}
+
+ci() { ci_lint "$ROOT/.github/workflows/check.yml"; }
+
+# ci_selftest: feed bad variants of the real workflow to ci_lint; each must FAIL with its own message.
+ci_selftest() {
+  local fail=0 tmp out rc
+  tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' RETURN
+  local wf=$ROOT/.github/workflows/check.yml
+  # ccase <name> <ok | text the FAIL line must contain> <sed script>
+  ccase() {
+    sed "$3" "$wf" >"$tmp/w.yml"
+    out=$(ci_lint "$tmp/w.yml"); rc=$?
+    case "$2" in
+      ok) if [ "$rc" -eq 0 ]; then echo "ok   selftest $1"; else echo "FAIL selftest $1 rc=$rc"; fail=1; fi ;;
+      *) if [ "$rc" -eq 1 ] && printf '%s\n' "$out" | grep -q "^FAIL .*$2"; then echo "ok   selftest $1"; else echo "FAIL selftest $1 rc=$rc: $out"; fail=1; fi ;;
+    esac
+  }
+  ccase real-file ok 's/^$//'
+  ccase excluded-with-reason ok 's|^      - run: test/check.sh fieldnotes$|      # excluded: fieldnotes: needs the docs folder|'
+  ccase pull_request_target 'triggers' 's/^  pull_request:$/  pull_request_target:/'
+  ccase no-permissions 'permissions' '/^permissions:$/,/^  contents: read$/d'
+  ccase write-all 'permissions' '/^permissions:$/{N;s/.*/permissions: write-all/}'
+  ccase secrets 'secrets' 's|^      - run: npm install .*|      - run: echo ${{ secrets.TOKEN }}|'
+  ccase tag-pinned-checkout 'sha-pinned' 's|\(uses: actions/checkout@\)[0-9a-f]\{40\} # v[0-9.]*|\1v4|'
+  ccase github-event-in-run 'github.event' 's|^      - run: test/check.sh guard$|      - run: echo "${{ github.event.pull_request.title }}"|'
+  ccase no-fetch-depth 'fetch-depth' '/fetch-depth: 0/d'
+  ccase no-persist-credentials 'persist-credentials' '/persist-credentials: false/d'
+  ccase no-timeout 'timeout-minutes' '/timeout-minutes: 10/d'
+  ccase unlisted-subcommand 'subcommand fieldnotes' '/run: test\/check.sh fieldnotes$/d'
+  return "$fail"
+}
+
 case ${1:-} in
   guard) guard ;;
   export) export_assets ;;
@@ -309,5 +375,7 @@ case ${1:-} in
   lite) lite ;;
   version) version "${2:-}" ;;
   version-selftest) version_selftest ;;
-  *) echo "usage: test/check.sh guard|export|readme|hero|compare|install|fieldnotes|lite|version|version-selftest" >&2; exit 2 ;;
+  ci) ci ;;
+  ci-selftest) ci_selftest ;;
+  *) echo "usage: test/check.sh guard|export|readme|hero|compare|install|fieldnotes|lite|version|version-selftest|ci|ci-selftest" >&2; exit 2 ;;
 esac

@@ -1,0 +1,38 @@
+# Deterministic checks (test/check.sh). Linted by `test/check.sh ci`.
+# A subcommand that is not run below needs a line "# excluded: <name>: <reason>". None are excluded.
+name: check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # Only the lite check needs the claude CLI (claude plugin validate). It works with no login.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 20.19.5
+      - run: npm install --global @anthropic-ai/claude-code@2.1.332
+      - run: test/check.sh guard
+      - run: test/check.sh export
+      - run: test/check.sh readme
+      - run: test/check.sh hero
+      - run: test/check.sh compare
+      - run: test/check.sh install
+      - run: test/check.sh fieldnotes
+      - run: test/check.sh lite
+      - run: test/check.sh version
+      - run: test/check.sh version-selftest
+      - run: test/check.sh ci
+      - run: test/check.sh ci-selftest
