@@ -6,19 +6,15 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 
 COPY = [
     "skills/lean-sdd/SKILL.md",
-    "skills/asd-ste100/SKILL.md",
-    "skills/asd-ste100/LICENSE",
-    "skills/asd-ste100/examples/*.md",
-    "skills/asd-ste100/references/*.md",
     "agents/*.md",
     ".claude-plugin/icon.png",
 ]
 
 README = """# lean-sdd-lite
 
-The Markdown-only edition of [lean-sdd](https://github.com/alchristleo/lean-sdd), a lean spec-driven build workflow for Claude Code. It ships 2 skills and 10 agents.
+The Markdown-only edition of [lean-sdd](https://github.com/alchristleo/lean-sdd), a lean spec-driven build workflow for Claude Code. It ships 1 skill and 10 agents.
 
-Install one edition, not both. Both ship skills named `lean-sdd` and `asd-ste100`.
+Install one edition, not both. Both ship a skill named `lean-sdd`.
 
 Install superpowers first. lean-sdd-lite does not pull it in.
 
