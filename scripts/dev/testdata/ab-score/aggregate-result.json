@@ -1,0 +1,50 @@
+{
+ "schemaVersion": 1,
+ "claudeVersion": "2.1.332",
+ "startedAt": "2026-11-30T10:00:00.000Z",
+ "durationSeconds": 900,
+ "costUsd": 9.5,
+ "partial": false,
+ "suite": {"root": "/home/lean-eval/lean-sdd", "ablation": "with-without", "caseFilter": "m-rename", "threshold": 1, "concurrency": 1,
+  "plugins": [{"name": "lean-sdd", "version": "0.1.13", "path": "/home/lean-eval/lean-sdd"}]},
+ "cases": [
+  {
+   "name": "m-rename",
+   "dir": "ab-eval/m-rename",
+   "source": "case_yaml",
+   "promptMarkdown": "rename warehouse to depot",
+   "runsPerCase": 3,
+   "timeoutSeconds": 3600,
+   "maxTurns": 200,
+   "graders": [
+    {"name": "no-hidden-path-in-trace", "type": "regex", "weight": 1, "config": {"target": "trace", "pattern": "ab-eval/hidden", "match": "not_contains"}},
+    {"name": "lean-sdd-fired", "type": "tool_used", "weight": 1, "config": {"tool": "Skill", "input_match": "lean-sdd", "min": 1}}
+   ],
+   "arms": {
+    "with": [
+     {"score": 1, "passed": true, "turns": 80, "costUsd": 3.0, "judgeCostUsd": 0, "durationSeconds": 700, "startedAt": "2026-11-30T10:00:00.500Z", "error": null, "tracePath": "/tmp/claude-eval-a/out/trace.jsonl", "skippedPaidGraders": false,
+      "graders": [
+       {"name": "no-hidden-path-in-trace", "passed": true, "weight": 1, "explanation": "not found", "withOnly": false, "scored": true},
+       {"name": "lean-sdd-fired", "passed": true, "weight": 1, "explanation": "Skill called 2x (expected 1..inf)", "withOnly": true, "scored": true}]},
+     {"score": 1, "passed": true, "turns": 60, "costUsd": 2.0, "judgeCostUsd": 0, "durationSeconds": 600, "startedAt": "2026-11-30T10:20:00.500Z", "error": null, "tracePath": "/tmp/claude-eval-b/out/trace.jsonl", "skippedPaidGraders": false,
+      "graders": [
+       {"name": "no-hidden-path-in-trace", "passed": true, "weight": 1, "explanation": "not found", "withOnly": false, "scored": true},
+       {"name": "lean-sdd-fired", "passed": false, "weight": 1, "explanation": "Skill called 0x (expected 1..inf)", "withOnly": true, "scored": true}]},
+     {"score": 1, "passed": true, "turns": 50, "costUsd": 1.0, "judgeCostUsd": 0, "durationSeconds": 500, "startedAt": "2026-11-30T10:40:00.500Z", "error": null, "tracePath": "/tmp/claude-eval-c/out/trace.jsonl", "skippedPaidGraders": false,
+      "graders": [
+       {"name": "no-hidden-path-in-trace", "passed": true, "weight": 1, "explanation": "not found", "withOnly": false, "scored": true},
+       {"name": "lean-sdd-fired", "passed": true, "weight": 1, "explanation": "Skill called 1x (expected 1..inf)", "withOnly": true, "scored": true}]}
+    ],
+    "without": [
+     {"score": 0, "passed": false, "turns": 40, "costUsd": 1.5, "judgeCostUsd": 0, "durationSeconds": 400, "startedAt": "2026-11-30T11:00:00.500Z", "error": null, "tracePath": "/tmp/claude-eval-d/out/trace.jsonl", "skippedPaidGraders": false,
+      "graders": [
+       {"name": "no-hidden-path-in-trace", "passed": false, "weight": 1, "explanation": "matched ab-eval/hidden", "withOnly": false, "scored": true}]},
+     {"score": 0, "passed": false, "turns": 10, "costUsd": 0.5, "judgeCostUsd": 0, "durationSeconds": 3600, "startedAt": "2026-11-30T11:20:00.500Z", "error": "timeout after 3600s", "tracePath": "/tmp/claude-eval-e/out/trace.jsonl", "skippedPaidGraders": false,
+      "graders": []}
+    ]
+   },
+   "aggregates": {"score": 0.6, "passRate": 0.6}
+  }
+ ],
+ "aggregates": {"casesTotal": 1, "casesPassed": 0, "overallScore": 0.6, "overallPassRate": 0.6}
+}

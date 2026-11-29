@@ -31,7 +31,7 @@ sudo -iu lean-eval bash -c 'cd ~/lean-sdd && git checkout --detach <sha> && AB_R
 
 The scaffold appends one line per run to `$HOME/ab-runs/index.tsv` (`<case>`, workspace path, epoch seconds). The scorer finds each kept workspace through it. Set `AB_INDEX` to use another file.
 
-Score the run as `lean-eval` too, because it runs agent-written Go tests (`scripts/dev/ab-score.py`, added by a later task):
+Score the run as `lean-eval` too, because it runs agent-written Go tests (`scripts/dev/ab-score.py`):
 
 ```sh
 sudo -iu lean-eval bash -c 'cd ~/lean-sdd && python3 -I scripts/dev/ab-score.py <aggregate-result.json> --out ab-eval/results/<case>.md'
