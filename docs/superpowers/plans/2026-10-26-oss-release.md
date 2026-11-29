@@ -118,16 +118,16 @@ spec), `~/.claude/scripts/{install-git-hooks,pr-checks-wait,pr-merge,review-pkg,
 - Eval suite (`claude plugin eval`), CONTRIBUTING, launch posts (topics, superpowers community, blog, Discord).
 - Day-30 success thresholds (CEO paper).
 - install-smoke: two cached versions, assert `sort -V` picks the higher; README wording "highest version number".
-- Plugin icon (validate ICON warning).
+- ~~Plugin icon (validate ICON warning).~~ Dropped 2026-11-29 (stale at v0.1.11). `claude plugin validate .` reports nothing.
 - Sequence diagram: trim empty lane space under the last message.
 - Stubbed-gh tests for pr-checks-wait.sh head-moved path and pr-merge.sh re-read path.
 - Hero diagram: larger / coloured "gate" label (~7px now).
 - install-smoke: legacy-hook replace and foreign-hook refusal cases.
 - install-git-hooks.sh portability: realpath -m / sha256sum are GNU-only (macOS); python3 / shasum fallback.
-- README: say the trailer installer refuses a core.hooksPath outside .git (husky, .githooks).
-- pr-merge.sh: accept 64-hex SHA-256 repo shas.
+- ~~README: say the trailer installer refuses a core.hooksPath outside .git (husky, .githooks).~~ Dropped 2026-11-29 (stale at v0.1.11). The script's refusal message says it.
+- ~~pr-merge.sh: accept 64-hex SHA-256 repo shas.~~ Dropped 2026-11-29 (stale at v0.1.11). GitHub hosts no SHA-256 repos.
 - SKILL.md retro marketplace route: add "with the same yes and evidence".
-- README Releasing: note that local-path marketplace installs are not pinned by version.
+- ~~README Releasing: note that local-path marketplace installs are not pinned by version.~~ Dropped 2026-11-29 (stale at v0.1.11). Only the maintainer installs from a local path.
 - Upgrade archify 3.0.1 -> 3.2.0 and re-export (owner call).
 
 ## Ledger

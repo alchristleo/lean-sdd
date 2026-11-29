@@ -58,7 +58,7 @@ Acceptance tests:
 - Mod ledger band for the full plugin (current task, fix rounds, usage) (digest 2026-11-10, post C).
 - PR body headings Testing / Risk / How to revert (cut by owner 2026-11-10).
 - Rule pruning on model change (cut by owner 2026-11-10).
-- eval-reviewer.sh PASS rule: also catch `- **[must]** old.py:5`, `1. [must] old.py:5` and backticked `old.py:5` findings, with selftest cases (re-review P6, owner: Backlog 2026-11-10).
+- ~~eval-reviewer.sh PASS rule: also catch `- **[must]** old.py:5`, `1. [must] old.py:5` and backticked `old.py:5` findings, with selftest cases (re-review P6, owner: Backlog 2026-11-10).~~ Dropped 2026-11-29 (stale at v0.1.11). Superseded by the planned `claude plugin eval` suite.
 - Eval tasks: run the fixture on the baseline first to confirm it triggers the target behavior, and selftest the parser on captured real outputs (ledger: AC8 took 3 fixture/parser tries; retro 2026-11-11).
 
 ## Ledger
