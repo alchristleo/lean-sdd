@@ -55,4 +55,6 @@ COORD T1 blocker: Bash evals need bubblewrap+socat (owner sudo); HOME=<empty> CL
 T1 fix bde33c6 sdd-reviewer-lite fix-needed 3 must: D4/D5/D5b evidence lacks commands, D5b allow-tools claim unsourced, Docker diagnosis unsourced; should: decide lite
 T1 coord eadc8a5 spec evidence: commands, run ids, help quote; lite -> npm CLI; D6 one command
 COORD T2 started before T1 review done (dispatch slip); T2 reported b0bb296, pins checked via gh api
+COORD review fail eadc8a5 sdd-reviewer-lite: D5/D5b invocations unrecorded, probe command overclaimed
+T1 coord 3174202 probe invocations marked unrecorded; T3 AC4 re-proves D4/D5/D5b
 
