@@ -25,3 +25,7 @@ Spec: `docs/superpowers/specs/2026-11-30-vendor-ste-lint-design.md` (approved 20
 ## Ledger
 
 USAGE start 0
+T1 done 5716f55 sdd-implementer-lite moved linter, removed skill, AC1-7 green
+T1 review approve 5716f55 sdd-reviewer-lite AC1-7 rerun green, lite rebuild identical
+PANEL design skipped no new non-test code (move + deletions)
+PANEL security skipped scope gate: no trust boundary
