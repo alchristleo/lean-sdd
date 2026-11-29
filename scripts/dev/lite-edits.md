@@ -158,19 +158,19 @@ wave or coord fixes) gets that seat re-run on the fix diff only (the step 6 comm
 
 ## agents/sdd-implementer.md
 <<<<
- Run `python3 -I "${CLAUDE_PLUGIN_ROOT}"/skills/asd-ste100/scripts/ste-lint.py <changed .md files>` on docs you wrote; fix hard violations.
+ Language conventions win (use the language's own error convention). Run `python3 -I "${CLAUDE_PLUGIN_ROOT}"/scripts/vendor/asd-ste100/ste-lint.py <changed .md files>` on docs you wrote; fix hard violations.
 - Commit with a conventional message. The commit-msg hook adds the trailer; never amend for trailers.
 ====
- Re-read the docs you wrote and fix every violation.
+ Language conventions win (use the language's own error convention). Re-read the docs you wrote and fix every violation.
 - Commit with a conventional message. End it with the trailer lines the brief gives, if any. Never amend just to fix trailers.
 >>>>
 
 ## agents/sdd-implementer-lite.md
 <<<<
- Run `python3 -I "${CLAUDE_PLUGIN_ROOT}"/skills/asd-ste100/scripts/ste-lint.py <changed .md files>` on docs you wrote; fix hard violations.
+ Language conventions win (use the language's own error convention). Run `python3 -I "${CLAUDE_PLUGIN_ROOT}"/scripts/vendor/asd-ste100/ste-lint.py <changed .md files>` on docs you wrote; fix hard violations.
 - Commit with a conventional message. The commit-msg hook adds the trailer; never amend for trailers.
 ====
- Re-read the docs you wrote and fix every violation.
+ Language conventions win (use the language's own error convention). Re-read the docs you wrote and fix every violation.
 - Commit with a conventional message. End it with the trailer lines the brief gives, if any. Never amend just to fix trailers.
 >>>>
 
@@ -198,20 +198,6 @@ wave or coord fixes) gets that seat re-run on the fix diff only (the step 6 comm
 The trailer to check is the one in `.git/claude-trailer` (installed by the commit-msg hook), never the model named in your own attribution reminder.
 
 ====
->>>>
-
-## skills/asd-ste100/SKILL.md
-<<<<
- For a mechanical first pass over the structural rules, run `scripts/ste-lint.py` (stdin or file args, `--json` for structured output); it checks semicolons, sentence length, phrasal verbs, nominalization, marketing adjectives, synonym rotation, dangling-conjunction in supported list items, passive voice, and compound tenses, and by design never flags hedges or modality. `--baseline N` tolerates N hard violations (for adopting on existing docs); `--disable rule1,rule2` silences named rules.
-====
- For a first pass over the structural rules, check by hand for semicolons, long sentences, phrasal verbs, nominalization, marketing adjectives, synonym rotation, dangling conjunctions in list items, passive voice, and compound tenses. Hedges and modality are content: never flag them.
->>>>
-
-<<<<
-- **`examples/before-after.md`** — worked examples, including official STE examples and agent-output examples built for this skill.
-- **`scripts/ste-lint.py`** — deterministic, stdlib-only linter for the structural rules, including dangling-conjunction in supported list items, plus a synonym-rotation check (one word, one meaning) scoped per file. Exit 1 when hard violations exceed `--baseline` (default 0); advisory findings (passive voice, compound tenses) never fail the run; `--disable` silences named rules. It never flags hedges or modality: those are content, not style, and `--selftest` asserts that "may have failed" passes clean.
-====
-- **`examples/before-after.md`** — worked examples, including official STE examples and agent-output examples built for this skill.
 >>>>
 
 ## skills/lean-sdd/SKILL.md

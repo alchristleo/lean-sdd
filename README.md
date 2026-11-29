@@ -46,15 +46,14 @@ Agents run as `lean-sdd:<name>`, for example `lean-sdd:sdd-implementer`.
 
 ## Editions
 
-lean-sdd ships in two editions. Install one, not both. Both ship skills named `lean-sdd` and
-`asd-ste100`.
+lean-sdd ships in two editions. Install one, not both. Both ship a skill named `lean-sdd`.
 
 - **Full.** The default. It adds the review-package, PR-checks and merge scripts, the
-  `asd-ste100` linter, the ledger format lint and the metrics line. You can also opt in to the
+  `ste-lint.py` wording linter, the ledger format lint and the metrics line. You can also opt in to the
   usage guard and status line (a `settings.json` snippet you add) and to commit trailers (a git
   hook installed on request). Choose full if you want the scripts, or want to opt in to the guard
   or trailers.
-- **Lite.** Markdown only: 2 skills and 10 agents, with no hooks and no scripts. It is the edition
+- **Lite.** Markdown only: 1 skill and 10 agents, with no hooks and no scripts. It is the edition
   for the plugin directory. Choose lite if you want only skills and agents, with no shell scripts
   or hooks.
 
@@ -68,7 +67,7 @@ Lite drops these parts of full (the first two are opt-in in full):
 
 - The commit-trailer hook. Subagent commits get no trailer.
 - The usage guard and the status line. Nothing pauses the build before you hit the 5-hour or 7-day limit.
-- The `asd-ste100` linter. Nothing checks wording by script.
+- The `ste-lint.py` wording linter. Nothing checks wording by script.
 - The ledger format lint. Nothing checks ledger lines by script.
 - The metrics line. Claude counts the ledger lines instead.
 - The review-package, PR-checks and merge scripts. The skill holds the same commands as text.
@@ -103,7 +102,7 @@ that still fails is marked blocked, and the build moves on.
 </details>
 
 <details>
-<summary>The plugin ships two skills, ten agents and shell scripts</summary>
+<summary>The plugin ships one skill, ten agents and shell scripts</summary>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/architecture-dark.svg">
@@ -321,8 +320,8 @@ a worked example of the workflow on itself.
 - [superpowers](https://github.com/obra/superpowers) by obra: TDD, systematic debugging and the
   finishing step.
 - [archify](https://github.com/tt-a1i/archify) by tt-a1i: the diagrams.
-- [asd-ste100](https://github.com/danyuchn/asd-ste100-skill) by Dustin Yuchen Teng: the bundled
-  wording lint. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+- [asd-ste100](https://github.com/danyuchn/asd-ste100-skill) by Dustin Yuchen Teng: the vendored
+  wording linter. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 - [poteto](https://github.com/poteto/noodle): the reflect and meditate skills behind the retro.
 - [Matt Pocock](https://github.com/mattpocock/skills): the retro and diagnosing-bugs ideas.
 
