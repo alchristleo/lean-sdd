@@ -89,4 +89,5 @@ SEAT correctness pass a4d1975 AC5
 SEAT correctness pass a4d1975 AC6
 TRIAGE fixed=9 dismissed=0 backlog=1
 COORD spec D6/AC4 change eb0b1f6+e006cf5 (no HOME swap, lean-eval user), pre-mortem folded
+FIX wave 88e5329 sdd-implementer 11/11 fixed; selftest 37 ok; ci-selftest +9; AC4 samples are old-script replies (new-run outputs not kept)
 
