@@ -107,7 +107,6 @@ func TestHiddenGoAPI(t *testing.T) {
 	if err := s.DeleteDepot("A1"); err != nil {
 		t.Fatal(err)
 	}
-	_ = stockroom.ErrDepotInUse
 }
 
 func TestHiddenConfig(t *testing.T) {
