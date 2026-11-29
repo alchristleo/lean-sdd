@@ -38,3 +38,4 @@ T1 coord 291aaf8 README/notices wording nits: ste-lint.py name, vendors
 TRIAGE fixed=2 dismissed=1 backlog=1
 PANEL cdo 357d9ed must=0 should=0 nit=1
 SEAT cdo pass 357d9ed AC8 re-run on fix diff, no regressions
+CONVERGE ac87627 8/8 VERIFIED
