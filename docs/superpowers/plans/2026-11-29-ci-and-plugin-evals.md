@@ -90,4 +90,7 @@ SEAT correctness pass a4d1975 AC6
 TRIAGE fixed=9 dismissed=0 backlog=1
 COORD spec D6/AC4 change eb0b1f6+e006cf5 (no HOME swap, lean-eval user), pre-mortem folded
 FIX wave 88e5329 sdd-implementer 11/11 fixed; selftest 37 ok; ci-selftest +9; AC4 samples are old-script replies (new-run outputs not kept)
+PANEL security 2a5e45f must=0 should=1 nit=2
+SEAT security fail 2a5e45f AC11 lean-eval isolation claim false on WSL: /mnt/c drvfs 777 + WSLInterop; scaffold runs unsandboxed
+COORD DIRECTORY pass (re-run): plugin-lite untouched, directory validate ok
 
