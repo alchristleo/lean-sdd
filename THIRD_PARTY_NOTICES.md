@@ -2,12 +2,12 @@
 
 lean-sdd bundles one third-party work and used one third-party tool to make its diagrams.
 
-## asd-ste100 (bundled)
+## asd-ste100 (vendored)
 
-The skill in `skills/asd-ste100/` is a vendored copy of
+The linter in `scripts/vendor/asd-ste100/` is a vendored copy of the `ste-lint.py` script from
 [danyuchn/asd-ste100-skill](https://github.com/danyuchn/asd-ste100-skill) by Dustin Yuchen Teng,
 MIT license. The README of that project is omitted from the vendored copy. The license file is
-kept at `skills/asd-ste100/LICENSE`. Its full text follows.
+kept at `scripts/vendor/asd-ste100/LICENSE`. Its full text follows.
 
 ```text
 MIT License

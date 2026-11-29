@@ -46,15 +46,14 @@ Agents run as `lean-sdd:<name>`, for example `lean-sdd:sdd-implementer`.
 
 ## Editions
 
-lean-sdd ships in two editions. Install one, not both. Both ship skills named `lean-sdd` and
-`asd-ste100`.
+lean-sdd ships in two editions. Install one, not both. Both ship a skill named `lean-sdd`.
 
 - **Full.** The default. It adds the review-package, PR-checks and merge scripts, the
   `asd-ste100` linter, the ledger format lint and the metrics line. You can also opt in to the
   usage guard and status line (a `settings.json` snippet you add) and to commit trailers (a git
   hook installed on request). Choose full if you want the scripts, or want to opt in to the guard
   or trailers.
-- **Lite.** Markdown only: 2 skills and 10 agents, with no hooks and no scripts. It is the edition
+- **Lite.** Markdown only: 1 skill and 10 agents, with no hooks and no scripts. It is the edition
   for the plugin directory. Choose lite if you want only skills and agents, with no shell scripts
   or hooks.
 
@@ -103,7 +102,7 @@ that still fails is marked blocked, and the build moves on.
 </details>
 
 <details>
-<summary>The plugin ships two skills, ten agents and shell scripts</summary>
+<summary>The plugin ships one skill, ten agents and shell scripts</summary>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/architecture-dark.svg">
@@ -321,8 +320,8 @@ a worked example of the workflow on itself.
 - [superpowers](https://github.com/obra/superpowers) by obra: TDD, systematic debugging and the
   finishing step.
 - [archify](https://github.com/tt-a1i/archify) by tt-a1i: the diagrams.
-- [asd-ste100](https://github.com/danyuchn/asd-ste100-skill) by Dustin Yuchen Teng: the bundled
-  wording lint. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+- [asd-ste100](https://github.com/danyuchn/asd-ste100-skill) by Dustin Yuchen Teng: the vendored
+  wording linter. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 - [poteto](https://github.com/poteto/noodle): the reflect and meditate skills behind the retro.
 - [Matt Pocock](https://github.com/mattpocock/skills): the retro and diagnosing-bugs ideas.
 
