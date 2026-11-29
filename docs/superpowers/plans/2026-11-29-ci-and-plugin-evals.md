@@ -46,4 +46,6 @@ Branch: `ci-evals`. Smoke command: none. This milestone changes repo tooling, no
 - actionlint at a pinned sha, if the text lint misses something.
 
 ## Ledger
+USAGE start 12
+PLAN fd7a81e plan written, spec approved by owner 2026-11-29
 
