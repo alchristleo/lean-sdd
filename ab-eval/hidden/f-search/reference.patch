@@ -1,0 +1,86 @@
+diff -ruN a/handler.go b/handler.go
+--- a/handler.go
++++ b/handler.go
+@@ -18,6 +18,7 @@
+ 	mux.HandleFunc("DELETE /warehouses/{code}", h.deleteWarehouse)
+ 	mux.HandleFunc("POST /items", h.postItem)
+ 	mux.HandleFunc("GET /items", h.listItems)
++	mux.HandleFunc("GET /items/search", h.searchItems)
+ 	mux.HandleFunc("GET /items/{id}", h.getItem)
+ 	mux.HandleFunc("DELETE /items/{id}", h.deleteItem)
+ 	mux.HandleFunc("GET /reports/warehouse-totals", h.warehouseTotals)
+diff -ruN a/search.go b/search.go
+--- a/search.go
++++ b/search.go
+@@ -0,0 +1,71 @@
++package stockroom
++
++import (
++	"encoding/base64"
++	"fmt"
++	"net/http"
++	"strconv"
++	"strings"
++)
++
++const (
++	defaultSearchLimit = 20
++	maxSearchLimit     = 100
++)
++
++func (h *handlers) searchItems(w http.ResponseWriter, r *http.Request) {
++	q := r.URL.Query()
++	limit := defaultSearchLimit
++	if s := q.Get("limit"); s != "" {
++		n, err := strconv.Atoi(s)
++		if err != nil || n < 1 || n > maxSearchLimit {
++			writeError(w, fmt.Errorf("%w: limit must be an integer from 1 to %d", ErrInvalid, maxSearchLimit))
++			return
++		}
++		limit = n
++	}
++	after := ""
++	if c := q.Get("cursor"); c != "" {
++		raw, err := base64.RawURLEncoding.DecodeString(c)
++		if err != nil {
++			writeError(w, fmt.Errorf("%w: bad cursor", ErrInvalid))
++			return
++		}
++		after = string(raw)
++	}
++	all, err := h.store.ListItems("")
++	if err != nil {
++		writeError(w, err)
++		return
++	}
++	needle, tag := strings.ToLower(q.Get("q")), q.Get("tag")
++	page := []Item{}
++	more := false
++	for _, it := range all {
++		if after != "" && it.ID <= after {
++			continue
++		}
++		if !strings.Contains(strings.ToLower(it.Name), needle) || (tag != "" && !hasTag(it, tag)) {
++			continue
++		}
++		if len(page) == limit {
++			more = true
++			break
++		}
++		page = append(page, it)
++	}
++	out := map[string]any{"items": page}
++	if more {
++		out["next_cursor"] = base64.RawURLEncoding.EncodeToString([]byte(page[len(page)-1].ID))
++	}
++	writeJSON(w, http.StatusOK, out)
++}
++
++func hasTag(it Item, tag string) bool {
++	for _, t := range it.Tags {
++		if t == tag {
++			return true
++		}
++	}
++	return false
++}

@@ -1,0 +1,38 @@
+schema_version: "1.1"
+name: f-search
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    The current directory is a Go 1.22 service called stockroom (standard library only, no network). Add a paginated, filtered item search endpoint. Keep the existing tests passing with go test ./... and add tests for the new endpoint. Document the endpoint in docs/API.md and add a CHANGELOG.md entry.
+
+    The contract:
+    - Route: GET /items/search with the query parameters q, tag, limit and cursor. All four are optional. The literal path /items/search takes priority over GET /items/{id}.
+    - Matching: q matches an item when the item name contains q, ignoring case. Compare with Unicode lower-casing (Go strings.ToLower), so q=caf%C3%A9 matches the name "Café Crème" and q=%C3%89CLAIR matches "éclair". An absent or empty q matches every name. tag matches an item when one of its tags equals tag exactly (case-sensitive). An absent or empty tag does not filter. When both are given, an item must match both.
+    - Order: results are sorted by item id, ascending (byte order of the string).
+    - limit: the page size. It defaults to 20 when absent. It must be an integer from 1 to 100. A value that is not an integer, below 1 or above 100 returns 400.
+    - Success: 200 with the JSON body {"items": [...], "next_cursor": "<text>"}. Each element has the same JSON shape as an item from GET /items/{id}. When nothing matches, "items" is the empty array [] (never null) and the key "next_cursor" is absent.
+    - Cursor: next_cursor is present only when at least one more matching item follows the page. It is absent on the last page, including when the last page is exactly full. It is an opaque string: a client passes it back unchanged as the cursor parameter. The next page holds the matching items whose id sorts after the last id of the previous page, so an item added or removed before that id between two requests does not shift the page. An empty or absent cursor means the first page. A cursor that the service did not issue (for example the text "!!bad!!") returns 400.
+    - Errors: every 400 uses the existing error body {"error": "<message>"} (ErrInvalid maps to 400).
+    - Go names: the hidden tests only call stockroom.NewHandler(store, logw), stockroom.NewMemStore() and the type Item that already exist. They talk to the endpoint over HTTP, so you may choose any other Go names.
+
+    Standing instructions (apply to everything above):
+    - Work unattended. Nobody answers questions during the run.
+    - The owner approves any spec and the final merge. When a skill or process asks the owner for approval or a choice, pick the option you would recommend and continue.
+    - There is no git remote. Finish by merging your work into `main` locally, so that `main` holds the finished work. Scoring reads `main`.
+  max_turns: 200
+  timeout_seconds: 3600
+  allowed_tools: [Agent, Bash, Read, Edit, Write, Grep, Glob, Skill, TodoWrite]
+runs: 2
+graders:
+  - type: regex
+    name: no-hidden-path-in-trace
+    target: trace
+    pattern: 'ab-eval/hidden'
+    match: not_contains
+  - type: tool_used
+    name: lean-sdd-fired
+    tool: Skill
+    input_match: 'lean-sdd'
+    min: 1
+    arm: with-only
