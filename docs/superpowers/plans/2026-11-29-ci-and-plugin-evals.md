@@ -106,4 +106,5 @@ COORD the T1 blocker line's HOME=<empty> CLAUDE_CONFIG_DIR route is superseded b
 COORD review fail 7319e01 sdd-reviewer-lite: README claims lack commit-body source; D2 HOME form unmarked
 COORD review fail 0390868 sdd-reviewer-lite round 2 (cap): commit body cites 2 sources inaccurately (canary ledger line lacks error text; f30b2d0 not in ledger); quote cut unmarked; owner decides
 COORD d24f2f1 empty commit corrects 0390868 citations; owner: no 3rd review (cap)
+CONVERGE dc92d12 10 VERIFIED; AC4, AC5 INCONCLUSIVE pending owner eval run as lean-eval
 
