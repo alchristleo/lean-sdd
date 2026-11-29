@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Local acceptance checks. Usage: test/check.sh <guard|export|readme|hero|compare|install|fieldnotes|lite|version|version-selftest>
+# Local acceptance checks. Usage: test/check.sh <guard|export|readme|hero|compare|install|fieldnotes|lite|version|version-selftest|ci|ci-selftest>
 # export (AC5): the 8 diagram assets exist, pairs differ, no <script, no external refs.
 # guard (AC11): status-line sample -> cache -> usage-guard hook, in a temp state dir.
 # version [repo] (AC13, also run by lite): shipped files changed since the last v* tag need a version bump.
@@ -298,6 +298,120 @@ lite() {
   return "$fail"
 }
 
+# ci_lint <workflow file> [check.sh path]: text lint of the CI workflow (AC1, AC3). No YAML parser.
+ci_lint() {
+  local f=$1 script=${2:-$ROOT/test/check.sh} fail=0 keys onblock perm bad subs s usage arms
+  keys=$(awk '/^on:/ { on = 1; next } /^[^ #]/ { on = 0 } on && /^  [a-z_]+:/ { sub(/^  /, ""); sub(/:.*/, ""); printf "%s ", $0 }' "$f")
+  onblock=$(awk '/^on:/ { on = 1 } on && /^[^ #]/ && !/^on:/ { on = 0 } on && NF && !/^ *#/' "$f")
+  [ "$onblock" = $'on:\n  pull_request:\n  push:\n    branches: [main]' ]
+  verdict $? "on: block is exactly pull_request and push to main" "triggers: on: block differs from pull_request plus push branches [main] (keys: ${keys:-none})"
+  perm=$(awk '/^permissions:/ { print; on = 1; next } on && /^[^ #]/ { on = 0 } on && NF && !/^ *#/' "$f")
+  [ "$perm" = $'permissions:\n  contents: read' ]
+  verdict $? "top-level permissions: contents: read" "top-level permissions is not exactly contents: read"
+  ! grep -qw 'secrets' "$f"
+  verdict $? "no secrets reference" "secrets reference present"
+  ! grep -qE '^ +permissions:|(write|id-token)$' "$f"
+  verdict $? "no job-level permissions or write scope" "indented permissions: or write/id-token scope present"
+  ! grep -qE 'github\.head_ref|continue-on-error' "$f"
+  verdict $? "no github.head_ref or continue-on-error" "github.head_ref or continue-on-error present"
+  ! grep -q 'github\.event' "$f"
+  verdict $? "no github.event expression" "github.event expression present"
+  ! grep -qE 'github[[:space:]]*\[|toJSON\([[:space:]]*github' "$f"
+  verdict $? "no github index or toJSON(github) expression" "github index or toJSON(github) expression present"
+  ! grep -vE '^[[:space:]]*#' "$f" | grep -qE '(^|[[:space:]{,-])(if|shell|defaults)[[:space:]]*:'
+  verdict $? "no if:, shell: or defaults: (every step runs)" "if:, shell: or defaults: present, a step may never run"
+  bad=$(grep -vE '^[[:space:]]*#' "$f" | grep 'uses:' | grep -vE 'uses: [^@ ]+@[0-9a-f]{40} # v[0-9]+\.[0-9]+\.[0-9]+$')
+  [ -z "$bad" ]
+  verdict $? "every uses: is a 40-hex sha with a version comment" "uses: not sha-pinned with a version comment: $bad"
+  grep -q '^ *fetch-depth: 0$' "$f"
+  verdict $? "checkout fetch-depth: 0" "missing fetch-depth: 0"
+  grep -q '^ *persist-credentials: false$' "$f"
+  verdict $? "checkout persist-credentials: false" "missing persist-credentials: false"
+  grep -q '^    timeout-minutes: 10$' "$f"
+  verdict $? "job timeout-minutes: 10" "missing timeout-minutes: 10"
+  usage=$(grep -m1 '^  \*) echo "usage: test/check.sh ' "$script" | sed 's/.*test\/check\.sh //; s/".*//')
+  subs=${usage//|/ }
+  arms=$(sed -n '/^case ${1:-} in/,$p' "$script" | grep -oE '^  [a-z-]+\)' | tr -d ' )' | tr '\n' ' ')
+  [ -n "$subs" ] && [ "$subs " = "${arms}" ] && [ "$(wc -w <<<"$subs")" -ge 12 ]
+  verdict $? "usage line matches the dispatch arms" "usage line (${subs:-empty}) does not match dispatch arms ($arms)"
+  for s in $subs; do
+    if grep -qE "^[[:space:]]*(- )?run: test/check\.sh $s\$" "$f" || grep -qE "^[[:space:]]*# excluded: $s: ." "$f"; then
+      echo "ok   subcommand $s is run or excluded"
+    else
+      echo "FAIL subcommand $s is neither run nor excluded"; fail=1
+    fi
+  done
+  return "$fail"
+}
+
+# ci_hygiene <repo>: no eval result files are tracked
+ci_hygiene() {
+  local fail=0
+  [ -z "$(git -C "$1" ls-files evals/results)" ]
+  verdict $? "no tracked files under evals/results" "evals/results has tracked files"
+  return "$fail"
+}
+
+ci() {
+  local rc=0
+  ci_lint "$ROOT/.github/workflows/check.yml" || rc=1
+  ci_hygiene "$ROOT" || rc=1
+  return "$rc"
+}
+
+# ci_selftest: feed bad variants of the real workflow to ci_lint; each must FAIL with its own message.
+ci_selftest() {
+  local fail=0 tmp out rc
+  tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' RETURN
+  local wf=$ROOT/.github/workflows/check.yml
+  # ccase <name> <ok | text the FAIL line must contain> <sed script>
+  ccase() {
+    sed "$3" "$wf" >"$tmp/w.yml"
+    out=$(ci_lint "$tmp/w.yml"); rc=$?
+    case "$2" in
+      ok) if [ "$rc" -eq 0 ]; then echo "ok   selftest $1"; else echo "FAIL selftest $1 rc=$rc"; fail=1; fi ;;
+      *) if [ "$rc" -eq 1 ] && printf '%s\n' "$out" | grep -q "^FAIL .*$2"; then echo "ok   selftest $1"; else echo "FAIL selftest $1 rc=$rc: $out"; fail=1; fi ;;
+    esac
+  }
+  # scase: a check.sh copy whose usage line no longer parses
+  sed 's/echo "usage: test/echo "Usage: test/' "$ROOT/test/check.sh" >"$tmp/c.sh"
+  out=$(ci_lint "$wf" "$tmp/c.sh"); rc=$?
+  if [ "$rc" -eq 1 ] && printf '%s\n' "$out" | grep -q '^FAIL usage line'; then echo "ok   selftest usage-unparsable"; else echo "FAIL selftest usage-unparsable rc=$rc: $out"; fail=1; fi
+  ccase real-file ok 's/^$//'
+  ccase excluded-with-reason ok 's|^      - run: test/check.sh fieldnotes$|      # excluded: fieldnotes: needs the docs folder|'
+  ccase pull_request_target 'triggers' 's/^  pull_request:$/  pull_request_target:/'
+  ccase no-permissions 'permissions' '/^permissions:$/,/^  contents: read$/d'
+  ccase write-all 'permissions' '/^permissions:$/{N;s/.*/permissions: write-all/}'
+  ccase secrets 'secrets' 's|^      - run: npm install .*|      - run: echo ${{ secrets.TOKEN }}|'
+  ccase secrets-index 'secrets' 's|^      - run: npm install .*|      - run: echo ${{ secrets["TOKEN"] }}|'
+  ccase secrets-tojson 'secrets' 's|^      - run: npm install .*|      - run: echo ${{ toJSON(secrets) }}|'
+  ccase job-permissions 'indented permissions' 's|^    timeout-minutes: 10$|&\n    permissions:\n      contents: write|'
+  ccase head-ref 'head_ref' 's|^      - run: test/check.sh guard$|      - run: echo ${{ github.head_ref }}|'
+  ccase continue-on-error 'continue-on-error' 's|^    timeout-minutes: 10$|&\n    continue-on-error: true|'
+  ccase tag-pinned-checkout 'sha-pinned' 's|\(uses: actions/checkout@\)[0-9a-f]\{40\} # v[0-9.]*|\1v4|'
+  ccase github-event-in-run 'github.event' 's|^      - run: test/check.sh guard$|      - run: echo "${{ github.event.pull_request.title }}"|'
+  ccase no-fetch-depth 'fetch-depth' '/fetch-depth: 0/d'
+  ccase no-persist-credentials 'persist-credentials' '/persist-credentials: false/d'
+  ccase no-timeout 'timeout-minutes' '/timeout-minutes: 10/d'
+  ccase on-tags 'triggers' 's|^    branches: \[main\]$|    tags: [v1]|'
+  ccase on-branches-ignore 'triggers' 's|^    branches: \[main\]$|    branches-ignore: [x]|'
+  ccase on-branches-in-pull-request 'triggers' '/^    branches: \[main\]$/d; s|^  pull_request:$|&\n    branches: [main]|'
+  ccase on-paths-in-pull-request 'triggers' 's|^  pull_request:$|&\n    paths: [x]|'
+  ccase step-if-false 'if:, shell:' 's|^      - run: test/check.sh guard$|&\n        if: false|'
+  ccase job-if-false 'if:, shell:' 's|^    timeout-minutes: 10$|&\n    if: false|'
+  ccase step-shell 'if:, shell:' 's|^      - run: test/check.sh guard$|&\n        shell: true|'
+  ccase top-defaults 'if:, shell:' 's|^permissions:$|defaults:\n  run:\n    shell: true\n\n&|'
+  ccase flow-mapping-uses 'sha-pinned' 's|^      - uses: actions/setup-node@.*|      - {uses: actions/setup-node@v4, with: {node-version: 20}}|'
+  ccase github-index 'github index' 's|^      - run: test/check.sh guard$|      - run: echo ${{ github['"'"'head_ref'"'"'] }}|'
+  ccase tojson-github 'github index' 's|^      - run: test/check.sh guard$|      - run: echo ${{ toJSON(github) }}|'
+  ccase unlisted-subcommand 'subcommand fieldnotes' '/run: test\/check.sh fieldnotes$/d'
+  mkdir "$tmp/h" && git -C "$tmp/h" init -q && mkdir -p "$tmp/h/evals/results" && : >"$tmp/h/evals/results/r.json" && git -C "$tmp/h" add -f .
+  out=$(ci_hygiene "$tmp/h"); rc=$?
+  if [ "$rc" -eq 1 ] && printf '%s\n' "$out" | grep -q '^FAIL no tracked\|^FAIL evals/results'; then echo "ok   selftest tracked-eval-results"; else echo "FAIL selftest tracked-eval-results rc=$rc: $out"; fail=1; fi
+  return "$fail"
+}
+
 case ${1:-} in
   guard) guard ;;
   export) export_assets ;;
@@ -309,5 +423,7 @@ case ${1:-} in
   lite) lite ;;
   version) version "${2:-}" ;;
   version-selftest) version_selftest ;;
-  *) echo "usage: test/check.sh guard|export|readme|hero|compare|install|fieldnotes|lite|version|version-selftest" >&2; exit 2 ;;
+  ci) ci ;;
+  ci-selftest) ci_selftest ;;
+  *) echo "usage: test/check.sh guard|export|readme|hero|compare|install|fieldnotes|lite|version|version-selftest|ci|ci-selftest" >&2; exit 2 ;;
 esac
