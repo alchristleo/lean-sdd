@@ -99,4 +99,7 @@ COORD review fail 2a5e45f sdd-reviewer-lite fix-wave re-review: 3 lint/grader ed
 PAUSED at step 7 (fix-wave re-review fail + security re-run fail, both at cap), next: owner decides WSL /mnt/c handling, edge forms fix vs backlog, security re-run past cap
 RESUME owner: generic eval docs, D4 fix, edge forms to Backlog, one more security re-run past cap
 T3 coord 22e066b evals/README generic (trusted commits, Docker-symlink refusal, no lean-eval walkthrough); spec D4/D6
+PANEL security 7319e01 must=0 should=0 nit=1
+SEAT security pass 7319e01 AC11 docs generic, no isolation claim; workflow + scaffolds unchanged
+COORD DIRECTORY pass (final re-run)
 
