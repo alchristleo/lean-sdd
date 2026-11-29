@@ -21,6 +21,7 @@ Spec: `docs/superpowers/specs/2026-11-30-vendor-ste-lint-design.md` (approved 20
 ## Backlog
 
 - CI step running `ste-lint.py --selftest` (cut in spec).
+- README.md:52 is ~106 chars after the linter rename; rewrap.
 - cdo PRE-EXISTING: the lite drop list appears in README and in plugin-lite/README; check whether one copy is enough.
 
 ## Ledger
@@ -35,3 +36,5 @@ PANEL cdo 291cfa8 must=0 should=1 nit=2
 DISMISSED cdo should CHANGELOG user notice: fixed maintainer format, user notice goes in v0.1.13 release notes (owner yes)
 T1 coord 291aaf8 README/notices wording nits: ste-lint.py name, vendors
 TRIAGE fixed=2 dismissed=1 backlog=1
+PANEL cdo 357d9ed must=0 should=0 nit=1
+SEAT cdo pass 357d9ed AC8 re-run on fix diff, no regressions
