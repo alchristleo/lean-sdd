@@ -97,4 +97,6 @@ SEAT security fail 2a5e45f AC11 lean-eval isolation claim false on WSL: /mnt/c d
 COORD DIRECTORY pass (re-run): plugin-lite untouched, directory validate ok
 COORD review fail 2a5e45f sdd-reviewer-lite fix-wave re-review: 3 lint/grader edge forms open (bare github, quoted uses, bold/backtick/heading finding forms) + spec D4 still has HOME swap
 PAUSED at step 7 (fix-wave re-review fail + security re-run fail, both at cap), next: owner decides WSL /mnt/c handling, edge forms fix vs backlog, security re-run past cap
+RESUME owner: generic eval docs, D4 fix, edge forms to Backlog, one more security re-run past cap
+T3 coord 22e066b evals/README generic (trusted commits, Docker-symlink refusal, no lean-eval walkthrough); spec D4/D6
 
