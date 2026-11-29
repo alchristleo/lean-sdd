@@ -57,7 +57,8 @@ Write 6 lines max, in chat:
 - **Deferred:** good ideas parked → plan doc's Backlog section, not the spec.
 - **Reuse/delete:** existing code to reuse or remove instead of adding.
 - **Trust boundary?** yes/no (auth, tokens, crypto, signing, provisioning, payments, PII,
-  admin surfaces, untrusted input parsing, CI workflows, release and install scripts, git hooks, agent hooks or permissions). Yes → security seat in step 7.
+  admin surfaces, untrusted input parsing, CI workflows, release and install scripts, git hooks, agent hooks or permissions, approval policies
+  such as `.claude/approvals.yml` or `.claude/classifiers/`). Yes → security seat in step 7.
 - **Audience-facing?** yes/no (docs, onboarding, README, site/landing, pricing,
   positioning) + the target reader. Yes → `panel-cdo` in step 7.
 
@@ -122,8 +123,8 @@ constraints, **agent** (`sdd-implementer-lite` | `sdd-implementer`; role names, 
 - An e2e that proves a workflow sizes its fixture so the workflow takes its full path, and asserts
   the workflow's own artifacts (ledger, metrics), not only the final output.
 - A milestone that changes runtime behavior (app, service, CLI) names one **smoke command** that
-  boots the real thing and drives one main flow end to end (the repo's run/verify skill or a script;
-  none yet → the scaffold task adds it). It binds a free port, so parallel worktrees don't collide.
+  boots the real thing and drives one main flow end to end (the repo's `.claude/skills/verify/SKILL.md` or a script;
+  none yet → the scaffold task adds that verify skill, which reports the steps it ran and what it saw before any success). It binds a free port, so parallel worktrees don't collide.
   Every brief for a task that changes runtime behavior carries it.
 - Acceptance tests for a round-trip (encode/decode, parse/print), an invariant or an idempotent
   operation are property tests (the repo's library, else fast-check, Hypothesis or proptest) with a

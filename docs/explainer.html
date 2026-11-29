@@ -268,7 +268,7 @@ footer { padding: 32px 0 56px; border-top: 1px solid var(--line); color: var(--m
 <!-- HERO -->
 <div class="hero">
   <div>
-    <p class="eyebrow">Claude Code plugin · MIT · v0.1.10</p>
+    <p class="eyebrow">Claude Code plugin · MIT · v0.1.11</p>
     <h1>An AI build crew that asks you twice and proves the rest.</h1>
     <p class="tag">Two gates. Evidence for everything else.</p>
     <p class="lede plain">lean-sdd turns Claude into a project lead for software work. You sign off on the plan at the start and the result at the end. In between, Claude splits the work, hands pieces to specialist AI helpers, has every piece checked, and shows proof that each promise was kept.</p>
@@ -314,7 +314,7 @@ footer { padding: 32px 0 56px; border-top: 1px solid var(--line); color: var(--m
       <p class="eyebrow">Large</p>
       <h3>Full flow</h3>
       <p class="plain">A feature, a milestone, or anything touching logins, payments, personal data or security. Claude runs the whole pipeline below.</p>
-      <p class="dev">Features, milestones, any trust boundary (auth, tokens, crypto, payments, PII, untrusted input, CI, install scripts, hooks). One-feature builds get a spec of one page or less; conditional seats scale the panel.</p>
+      <p class="dev">Features, milestones, any trust boundary (auth, tokens, crypto, payments, PII, untrusted input, CI, install scripts, hooks, approval policies). One-feature builds get a spec of one page or less; conditional seats scale the panel.</p>
       <div class="chips"><span class="chip gate">2 gates</span><span class="chip on">spec + plan</span><span class="chip on">parallel agents</span><span class="chip on">review panel</span></div>
     </div>
   </div>
@@ -567,7 +567,7 @@ const STEPS = [
   { id: "6", name: "Per-task review", kind: "claude",
     who: ["sdd-reviewer", "sdd-reviewer-lite"],
     plain: ["Every task is checked by a separate AI reviewer: does it do what it claims, and is it tidy?", "Two retries max, then the task is flagged and the project moves on.", "When a mistake could be caught automatically, the reviewer names the check (for example a lint rule) so it can be switched on later."],
-    dev: ["<code>review-pkg.sh &lt;base&gt;</code> builds the package; reviewer lenses = evidence + mechanics.", "Max 2 fix rounds; re-review on fix diff only with the lite reviewer; then <code>blocked</code>. <code>PRE-EXISTING</code> issues go to Backlog without a fix round.", "Reviewers run the smoke command (a failure is <code>must</code>) and mark an added sleep or retry <code>must</code>. A <code>CHECK:</code> line names a lint rule, type check or import ban the repo already has that would stop the finding's class; it goes to the Backlog <code>Checks</code> list."],
+    dev: ["<code>review-pkg.sh &lt;base&gt;</code> builds the package; reviewer lenses = evidence + mechanics; a root <code>REVIEW.md</code> sets the severity bar but never lowers a <code>must</code>.", "Max 2 fix rounds; re-review on fix diff only with the lite reviewer; then <code>blocked</code>. <code>PRE-EXISTING</code> issues go to Backlog without a fix round.", "Reviewers run the smoke command (a failure is <code>must</code>) and mark an added sleep or retry <code>must</code>. A <code>CHECK:</code> line names a lint rule, type check or import ban the repo already has that would stop the finding's class; it goes to the Backlog <code>Checks</code> list."],
     out: ["Verdict per task", "Backlog Checks list"] },
   { id: "7", name: "Review panel", kind: "claude",
     who: ["correctness", "design", "security", "cdo"],
