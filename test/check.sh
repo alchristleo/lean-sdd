@@ -231,20 +231,20 @@ lite() {
   verdict $? "AC3 broken anchor fails and names path and anchor" "AC3 rc=$rc output: $out"
   # AC4 (fails until T2 inlines the script steps)
   out=$(grep -rnE 'CLAUDE_PLUGIN_ROOT|scripts/|hooks/|commit-msg|claude-trailer|usage\.json|USAGE GUARD|ste-lint|statusline' "$L"
-    grep -rnE '\.(sh|py)\b' "$L" --exclude-dir=asd-ste100)
+    grep -rnE '\.(sh|py)\b' "$L")
   s=0; [ -z "$out" ] || s=1
   verdict $s "AC4 no reference to a file lite does not ship" "AC4 $(printf '%s\n' "$out" | wc -l) hits, first: $(printf '%s\n' "$out" | head -1)"
   # AC5
   names=$(cd "$ROOT/agents" && find . -name '*.md' | sed 's|^\./||; s|\.md$||' | sort)
   n=$(find "$L/agents" -name '*.md' | wc -l)
-  s=0; [ "$n" -eq 10 ] && [ "$(find "$L/skills" -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 2 ] || s=1
+  s=0; [ "$n" -eq 10 ] && [ "$(find "$L/skills" -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 1 ] || s=1
   for a in $names; do
     for x in name model effort; do
       [ "$(fm_field "$ROOT/agents/$a.md" $x)" = "$(fm_field "$L/agents/$a.md" $x)" ] || { echo "FAIL AC5 $a: $x differs"; s=1; }
     done
   done
   grep -q '"name": "lean-sdd-lite"' "$L/.claude-plugin/plugin.json" || s=1
-  verdict $s "AC5 2 skills, 10 agents, frontmatter and manifest name match" "AC5 parts differ"
+  verdict $s "AC5 1 skill, 10 agents, frontmatter and manifest name match" "AC5 parts differ"
   s=0
   grep -rq 'lean-sdd:' "$L" && s=1
   grep -rq 'lean-sdd-lite:lean-sdd-lite:' "$L" && s=1

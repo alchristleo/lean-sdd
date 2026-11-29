@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# AC2 + AC12: clean install exposes 2 skills, 10 agents, no plugin hooks (directory policy:
+# AC2 + AC12: clean install exposes 1 skill, 10 agents, no plugin hooks (directory policy:
 # command hooks only from Verified orgs), executable scripts, and no commit-msg hook.
 # The README settings.json snippet registers the usage guard on UserPromptSubmit and PostToolUse.
 # Usage: test/install-smoke.sh [marketplace-source]   (default: this repo)
@@ -30,7 +30,7 @@ print(d["plugins"]["lean-sdd@lean-sdd"][0]["installPath"])' "$CLAUDE_CONFIG_DIR/
 
 skills=$(find "$DIR/skills" -mindepth 2 -maxdepth 2 -name SKILL.md 2>/dev/null | wc -l)
 agents=$(find "$DIR/agents" -maxdepth 1 -name '*.md' 2>/dev/null | wc -l)
-check "2 skills (found $skills)" test "$skills" -eq 2
+check "1 skill (found $skills)" test "$skills" -eq 1
 check "10 agents (found $agents)" test "$agents" -eq 10
 
 check "plugin ships no hooks/hooks.json" test ! -e "$DIR/hooks/hooks.json"
@@ -96,7 +96,7 @@ print(d["plugins"]["lean-sdd-lite@lean-sdd"][0]["installPath"])' "$CLAUDE_CONFIG
 
 lskills=$(find "$LDIR/skills" -mindepth 2 -maxdepth 2 -name SKILL.md 2>/dev/null | wc -l)
 lagents=$(find "$LDIR/agents" -maxdepth 1 -name '*.md' 2>/dev/null | wc -l)
-check "lite: 2 skills (found $lskills)" test "$lskills" -eq 2
+check "lite: 1 skill (found $lskills)" test "$lskills" -eq 1
 check "lite: 10 agents (found $lagents)" test "$lagents" -eq 10
 check "lite: no hooks/ dir" test ! -e "$LDIR/hooks"
 check "lite: no scripts/ dir" test ! -e "$LDIR/scripts"
