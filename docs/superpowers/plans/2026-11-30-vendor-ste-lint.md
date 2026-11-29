@@ -21,6 +21,7 @@ Spec: `docs/superpowers/specs/2026-11-30-vendor-ste-lint-design.md` (approved 20
 ## Backlog
 
 - CI step running `ste-lint.py --selftest` (cut in spec).
+- cdo PRE-EXISTING: the lite drop list appears in README and in plugin-lite/README; check whether one copy is enough.
 
 ## Ledger
 
@@ -30,3 +31,7 @@ T1 review approve 5716f55 sdd-reviewer-lite AC1-7 rerun green, lite rebuild iden
 PANEL design skipped no new non-test code (move + deletions)
 PANEL security skipped scope gate: no trust boundary
 PANEL correctness 291cfa8 must=0 should=0 nit=0
+PANEL cdo 291cfa8 must=0 should=1 nit=2
+DISMISSED cdo should CHANGELOG user notice: fixed maintainer format, user notice goes in v0.1.13 release notes (owner yes)
+T1 coord 291aaf8 README/notices wording nits: ste-lint.py name, vendors
+TRIAGE fixed=2 dismissed=1 backlog=1
