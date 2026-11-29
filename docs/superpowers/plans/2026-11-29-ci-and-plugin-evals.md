@@ -1,0 +1,49 @@
+# Plan: CI checks and plugin evals
+
+Spec: `docs/superpowers/specs/2026-11-29-ci-and-plugin-evals-design.md` (approved by owner 2026-11-29).
+Branch: `ci-evals`. Smoke command: none. This milestone changes repo tooling, not a runtime app; CI itself is proved by AC2.
+
+## T1 — settle D2, D4, D5, D5b (prototype + measurement)
+
+- agent: `sdd-implementer` (runs installs and eval runs; never lite). depends-on: none.
+- Files: spec Decisions only (resolve each `pending: T1` to one shape, with evidence). Probe files live in a scratch dir, never committed.
+- Measure:
+  1. D2: run every `test/check.sh` subcommand (from its usage line) with `HOME` set to an empty temp dir and no Claude login. Record exit code and, for each failure, its first error line. Note which ones need the `claude` CLI, network or `node`.
+  2. D4/D5/D5b: author one canary case with `claude plugin eval init --bare` in a scratch plugin copy. Find out, by running it (`--runs 1 --ablation none --no-publish --trust-plugin`):
+     - Does the case format have a scaffold (`scaffold_script` in `case.yaml` or front matter), and does it get a temp dir where `git init` plus commits work?
+     - Is there a deterministic grader type (anything other than `type: llm`, e.g. a regex, contains or script grader)? Go/no-go.
+     - Does `lean-sdd:sdd-reviewer` resolve via the Agent tool inside the eval child? Which `--allow-tools` does it need?
+- Acceptance: the spec diff turns each pending into one chosen shape with a one-line evidence note (command + observed output). Ledger line lists usage spent. At most 6 eval runs.
+
+## Parallel group A (after T1)
+
+### T2 — CI workflow + `check.sh ci`
+
+- agent: `sdd-implementer`. depends-on: T1.
+- Files: `.github/workflows/check.yml`, `test/check.sh` (new `ci` subcommand + usage line).
+- Interface: `test/check.sh ci` prints `ok`/`FAIL` lines in the existing `verdict` style and exits non-zero on any FAIL. It lints `.github/workflows/check.yml` as text for AC1 and AC3.
+- Acceptance tests:
+  - `test/check.sh ci` ok on the real file.
+  - The ci lint's own selftest (a `ci-selftest` subcommand, mirroring `version-selftest`, included in CI) feeds bad workflow variants and expects FAIL for each: `pull_request_target`; a missing `permissions`; `permissions: write-all`; a `secrets.` reference; a tag-pinned `uses: actions/checkout@v4`; `${{ github.event.pull_request.title }}` in a `run:` line; a missing `fetch-depth: 0`; a missing `persist-credentials: false`; a subcommand that is neither run nor excluded.
+  - Every other subcommand still ok locally.
+- Constraints: D1 exactly; D2 per T1. Actions pinned by 40-hex sha with a `# vX.Y.Z` comment. No README change (T3 owns README).
+
+### T3 — port evals, compare, delete old
+
+- agent: `sdd-implementer`. depends-on: T1.
+- Files: `evals/{pre-existing,comments,comments-outside}/…`, `evals/README.md`, `.gitignore`, `README.md` (Testing note with the D6 command), delete `test/eval-reviewer.sh`.
+- Acceptance tests:
+  - AC4: the D6 command exits 0 on HEAD (9 runs).
+  - AC5: per case, the old script on HEAD's `agents/sdd-reviewer.md` and the new case give the same verdict (all PASS). The pre-existing case on baseline `bd62e10` FAILs in both (old: `--base bd62e10`; new: target a `git worktree` at `bd62e10`, or that sha's agent text, per D5b). Log each result as a ledger line.
+  - If D5 is LLM: grader selftest on the captured old-script outputs, which the old `--selftest` samples already provide.
+  - AC6 grep empty (after the delete); AC9 checks; `claude plugin validate .` passes.
+- Constraints: D3, D6, D7. Fixture content byte-identical to `eval-reviewer.sh`'s. Never add `evals/` to `plugin-lite/`. Stop at 30 eval runs in total for this task and report.
+
+## Backlog
+
+- Stubbed-gh tests for `pr-checks-wait.sh` head-moved and `pr-merge.sh` re-read paths (owner, 2026-11-29: next).
+- REVIEW.md eval case (must-not-lower guard), once a project adopts REVIEW.md.
+- actionlint at a pinned sha, if the text lint misses something.
+
+## Ledger
+
