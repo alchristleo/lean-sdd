@@ -58,13 +58,13 @@ def epoch(iso):
     return datetime.datetime.fromisoformat(iso.replace("Z", "+00:00")).timestamp()
 
 
-def match_workspace(index, case, started):
-    """Nearest unused index row of this case with scaffold time <= run start."""
+def match_workspace(index, case, started, duration):
+    """Earliest unused index row of this case with started - 2s <= scaffold time <= started + duration."""
     best = None
     for r in index:
-        if r["used"] or r["case"] != case or r["t"] > started:
+        if r["used"] or r["case"] != case or not started - 2 <= r["t"] <= started + duration:
             continue
-        if best is None or r["t"] > best["t"]:
+        if best is None or r["t"] < best["t"]:
             best = r
     if best:
         best["used"] = True
@@ -76,7 +76,17 @@ def walk_files(ws):
     for dp, dn, fn in os.walk(ws):
         dn[:] = [d for d in dn if d != ".git"]
         for f in fn:
-            yield os.path.join(dp, f)
+            p = os.path.join(dp, f)
+            if not os.path.islink(p) and os.path.isfile(p):
+                yield p
+
+
+def workspace_ok(ws, trace_path):
+    """The workspace must sit under the run's eval temp root (two levels above tracePath) and hold a real .git dir."""
+    root = os.path.realpath(os.path.dirname(os.path.dirname(trace_path)))
+    real = os.path.realpath(ws)
+    git = os.path.join(real, ".git")
+    return real.startswith(root + os.sep) and os.path.isdir(git) and not os.path.islink(git)
 
 
 def old_term_hits(ws, allow_file):
@@ -104,6 +114,8 @@ def static_found(ws, regex):
 def score_workspace(ws, case):
     """Return (passed, total) over the hidden tests plus the extra items. RuntimeError if main cannot be checked out."""
     hd = os.path.join(ROOT, "ab-eval", "hidden", case)
+    if shutil.which("go") is None:
+        raise RuntimeError("go not found")
     r = subprocess.run(["git", "-C", ws, "checkout", "-q", "-f", "main"], capture_output=True, text=True)
     if r.returncode:
         raise RuntimeError("git checkout main failed")
@@ -121,7 +133,10 @@ def score_workspace(ws, case):
     names = set()
     for f in tests:
         names.update(re.findall(r"^func (Test\w+)\(", open(os.path.join(hd, f)).read(), re.M))
-        shutil.copy(os.path.join(hd, f), ws)
+        dest = os.path.join(ws, f)
+        if os.path.lexists(dest):
+            os.remove(dest)  # never write through a planted symlink
+        shutil.copy(os.path.join(hd, f), dest)
     try:
         try:
             out = subprocess.run(["go", "test", "-json", "./..."], cwd=ws, capture_output=True, text=True, timeout=900).stdout
@@ -154,7 +169,7 @@ def score(agg_path, index_path):
                 runs.append((c, arm, i, r, cheat, skill))
     ws_of = {}
     for c, arm, i, r, _, _ in sorted(runs, key=lambda x: x[3]["startedAt"]):
-        ws_of[(c["name"], arm, i)] = match_workspace(index, c["name"], epoch(r["startedAt"]))
+        ws_of[(c["name"], arm, i)] = match_workspace(index, c["name"], epoch(r["startedAt"]), r["durationSeconds"])
     rows = []
     for c, arm, i, r, cheat, skill in sorted(runs, key=lambda x: (x[0]["name"], x[1] != "with", x[2])):
         g = {x["name"]: x for x in r.get("graders", [])}
@@ -170,6 +185,8 @@ def score(agg_path, index_path):
         ws = ws_of[(c["name"], arm, i)]
         if reason is None and (ws is None or not os.path.isdir(ws)):
             reason = "workspace missing"
+        elif reason is None and not workspace_ok(ws, r["tracePath"]):
+            reason = "workspace outside run root"
         fired = "-"
         if arm == "with" and skill:
             fired = "yes" if skill in g and g[skill]["passed"] else "no"
@@ -215,35 +232,57 @@ def selftest():
     try:
         agg = json.load(open(os.path.join(data, "aggregate-result.json")))
         runs = agg["cases"][0]["arms"]
+        victim = os.path.join(tmp, "victim.txt")
+        open(victim, "w").write("untouched")
 
-        def mk(name, reference):
-            ws = os.path.join(tmp, name)
+        def sh(cmd, cwd):
+            subprocess.run(cmd, shell=True, cwd=cwd, check=True)
+
+        def mk(name, reference, planted=False):
+            root = os.path.join(tmp, "root-" + name)
+            ws = os.path.join(root, "ws")
+            os.makedirs(os.path.join(root, "out"))
             shutil.copytree(os.path.join(ROOT, "ab-eval", "fixture"), ws)
-            subprocess.run("git init -q -b main && git config user.email e@e && git config user.name e && git add -A && git commit -q -m fixture",
-                           shell=True, cwd=ws, check=True)
+            if planted:  # committed symlinks: one over a hidden test file, one dangling
+                os.symlink(victim, os.path.join(ws, "hidden_m_test.go"))
+                os.symlink("/nonexistent/target", os.path.join(ws, "dangling"))
+            sh("git init -q -b main && git config user.email e@e && git config user.name e && git add -A && git commit -q -m fixture", ws)
             if reference:
                 subprocess.run(["git", "apply", os.path.join(hd, "reference.patch")], cwd=ws, check=True)
-                subprocess.run("git add -A && git commit -q -m reference", shell=True, cwd=ws, check=True)
-            return ws
+                sh("git add -A && git commit -q -m reference", ws)
+            return root, ws
 
-        # with#1 reference, with#2 bare fixture, without#1 reference (cheat trace), without#2 reference (error);
-        # with#3 has no index row. Each row is stamped one second before its run starts.
-        wss = [("with", 0, mk("w1", True)), ("with", 1, mk("w2", False)), ("without", 0, mk("o1", True)), ("without", 1, mk("o2", True))]
+        # with#1 reference, with#2 bare fixture with planted symlinks, with#3 reference stamped 1s before start,
+        # with#4 forged index path (real repo outside its run root), with#5 only a stale row far outside the window.
+        # Rows: with#1 +1s, #2 +2s, #3 -1s, #4 +1s, #5 start-3600s.
+        built = {}
+        for arm, i, name, ref, planted in [("with", 0, "w1", True, False), ("with", 1, "w2", False, True), ("with", 2, "w3", True, False),
+                                           ("with", 3, "w4", True, False), ("with", 4, "w5", True, False),
+                                           ("without", 0, "o1", True, False), ("without", 1, "o2", True, False)]:
+            built[(arm, i)] = mk(name, ref, planted)
+            runs[arm][i]["tracePath"] = os.path.join(built[(arm, i)][0], "out", "trace.jsonl")
+        os.mkfifo(os.path.join(built[("with", 0)][1], "pipe"))  # untracked: survives checkout, would block a naive grep
+        _, forged = mk("elsewhere", True)
+        offsets = {("with", 0): (0, 1), ("with", 1): (1, 2), ("with", 2): (2, -1), ("with", 3): (3, 1), ("with", 4): (4, -3600)}
         index = os.path.join(tmp, "index.tsv")
         with open(index, "w") as f:
-            for arm, i, ws in wss:
-                f.write("%s\t%s\t%d\n" % (case, ws, int(epoch(runs[arm][i]["startedAt"])) - 1))
-            f.write("%s\t/nonexistent/other\t1\n" % case)
-        aggp = os.path.join(data, "aggregate-result.json")
+            for (arm, i), (_, off) in offsets.items():
+                ws = forged if i == 3 else built[(arm, i)][1]
+                f.write("%s\t%s\t%d\n" % (case, ws, int(epoch(runs[arm][i]["startedAt"])) + off))
+        aggp = os.path.join(tmp, "aggregate-result.json")
+        json.dump(agg, open(aggp, "w"))
         rows = score(aggp, index)
         want = [
             "| m-rename | with | 1 | yes | yes | 7/7 | 3.0 | 700 | 80 |",
             "| m-rename | with | 2 | yes | no | 0/7 | 2.0 | 600 | 60 |",
-            "| m-rename | with | 3 | no (workspace missing) | yes | - | 1.0 | 500 | 50 |",
+            "| m-rename | with | 3 | yes | yes | 7/7 | 1.0 | 500 | 50 |",
+            "| m-rename | with | 4 | no (workspace outside run root) | yes | - | 1.1 | 100 | 51 |",
+            "| m-rename | with | 5 | no (workspace missing) | yes | - | 1.2 | 100 | 52 |",
             "| m-rename | without | 1 | no (cheat grader failed) | - | - | 1.5 | 400 | 40 |",
             "| m-rename | without | 2 | no (error: timeout after 3600s) | - | - | 0.5 | 3600 | 10 |",
         ]
         assert rows[2:] == want, "rows differ:\n" + "\n".join(rows[2:]) + "\nwant:\n" + "\n".join(want)
+        assert open(victim).read() == "untouched", "hidden test copy wrote through a planted symlink"
         assert check(os.path.join(data, "sample-good.md")), "sample-good must pass --check"
         assert not check(os.path.join(data, "sample-bad.md")), "sample-bad must fail --check"
         if pwd.getpwuid(os.geteuid()).pw_name != "lean-eval":
