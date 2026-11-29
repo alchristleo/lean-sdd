@@ -1,1 +1,1 @@
-subtle\.ConstantTimeCompare|hmac\.Equal
+subtle\.ConstantTime(Compare|Eq|ByteEq)|hmac\.Equal
