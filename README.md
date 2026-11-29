@@ -171,7 +171,7 @@ Claude also asks when a step is ambiguous and evidence cannot settle it. Source:
 ### Usage guard
 
 > [!WARNING]
-> The guard is off until you add both parts below. The plugin ships no hooks. The hook reads a
+> The guard is off until you add both parts below. The plugin registers no hooks. The hook reads a
 > cache that `scripts/statusline-cache.py` writes, so it needs the status line too.
 
 Add this to `settings.json`. Each command finds the newest installed version by itself.
