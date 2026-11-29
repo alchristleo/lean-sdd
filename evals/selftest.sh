@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Dev check, no model calls: feeds the sample strings of the old eval-reviewer.sh --selftest through the
+# Dev check, no model calls: feeds the sample strings of the old reviewer eval script's --selftest through the
 # regex graders in evals/*/case.yaml and checks the expected verdicts. Usage: evals/selftest.sh
 set -euo pipefail
 cd "$(dirname "$0")"

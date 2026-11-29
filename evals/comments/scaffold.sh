@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the fixture repo in the eval temp cwd (same files and commits as the old test/eval-reviewer.sh).
+# Builds the fixture repo in the eval temp cwd (same files and commits as the old reviewer eval script, removed in this milestone).
 set -euo pipefail
 git init -q -b main
 git config user.email e@e; git config user.name e
