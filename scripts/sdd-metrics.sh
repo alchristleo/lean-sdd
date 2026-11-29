@@ -14,7 +14,7 @@
 #   TRIAGE fixed=<n> dismissed=<n> backlog=<n>        after the panel round
 #   FIX wave <sha> <agent> <note>                     one panel fix wave
 #   USAGE start|end <5h%>                             at start, pause, resume and merge (pairs are summed)
-#   Free-note types: COORD CONVERGE DISMISSED MERGE MERGED PAUSED PLAN PR RESUME
+#   Free-note types: COORD CONVERGE DISMISSED MERGE MERGED PAUSED PLAN PR PROBE RESUME
 # Any other first word inside a ledger section warns (e.g. OWNER: use SEAT owner pass).
 set -eu
 plan="${1:?usage: sdd-metrics.sh <plan.md>}"
