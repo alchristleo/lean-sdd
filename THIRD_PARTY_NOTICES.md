@@ -1,6 +1,6 @@
 # Third-party notices
 
-lean-sdd bundles one third-party work and used one third-party tool to make its diagrams.
+lean-sdd vendors one third-party work and used one third-party tool to make its diagrams.
 
 ## asd-ste100 (vendored)
 

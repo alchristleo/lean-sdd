@@ -49,7 +49,7 @@ Agents run as `lean-sdd:<name>`, for example `lean-sdd:sdd-implementer`.
 lean-sdd ships in two editions. Install one, not both. Both ship a skill named `lean-sdd`.
 
 - **Full.** The default. It adds the review-package, PR-checks and merge scripts, the
-  `asd-ste100` linter, the ledger format lint and the metrics line. You can also opt in to the
+  `ste-lint.py` wording linter, the ledger format lint and the metrics line. You can also opt in to the
   usage guard and status line (a `settings.json` snippet you add) and to commit trailers (a git
   hook installed on request). Choose full if you want the scripts, or want to opt in to the guard
   or trailers.
@@ -67,7 +67,7 @@ Lite drops these parts of full (the first two are opt-in in full):
 
 - The commit-trailer hook. Subagent commits get no trailer.
 - The usage guard and the status line. Nothing pauses the build before you hit the 5-hour or 7-day limit.
-- The `asd-ste100` linter. Nothing checks wording by script.
+- The `ste-lint.py` wording linter. Nothing checks wording by script.
 - The ledger format lint. Nothing checks ledger lines by script.
 - The metrics line. Claude counts the ledger lines instead.
 - The review-package, PR-checks and merge scripts. The skill holds the same commands as text.

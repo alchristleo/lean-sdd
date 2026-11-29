@@ -29,3 +29,4 @@ T1 done 5716f55 sdd-implementer-lite moved linter, removed skill, AC1-7 green
 T1 review approve 5716f55 sdd-reviewer-lite AC1-7 rerun green, lite rebuild identical
 PANEL design skipped no new non-test code (move + deletions)
 PANEL security skipped scope gate: no trust boundary
+PANEL correctness 291cfa8 must=0 should=0 nit=0
