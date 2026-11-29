@@ -93,4 +93,6 @@ FIX wave 88e5329 sdd-implementer 11/11 fixed; selftest 37 ok; ci-selftest +9; AC
 PANEL security 2a5e45f must=0 should=1 nit=2
 SEAT security fail 2a5e45f AC11 lean-eval isolation claim false on WSL: /mnt/c drvfs 777 + WSLInterop; scaffold runs unsandboxed
 COORD DIRECTORY pass (re-run): plugin-lite untouched, directory validate ok
+COORD review fail 2a5e45f sdd-reviewer-lite fix-wave re-review: 3 lint/grader edge forms open (bare github, quoted uses, bold/backtick/heading finding forms) + spec D4 still has HOME swap
+PAUSED at step 7 (fix-wave re-review fail + security re-run fail, both at cap), next: owner decides WSL /mnt/c handling, edge forms fix vs backlog, security re-run past cap
 
