@@ -215,7 +215,7 @@ Only `git` and `gh` use the network, and only when a step runs them.
 Run them from the repository root, and read `evals/README.md` first for the prerequisites and the cost:
 
 ```bash
-CLAUDE_CONFIG_DIR="$HOME/.claude" HOME=$(mktemp -d) claude plugin eval . --no-publish --ablation none --trust-plugin --scaffold --allow-tools Bash --runs 3 --threshold 1.0
+claude plugin eval . --no-publish --ablation none --trust-plugin --scaffold --allow-tools Bash --runs 3 --threshold 1.0
 ```
 
 ## Releasing

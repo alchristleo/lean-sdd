@@ -300,10 +300,11 @@ lite() {
 
 # ci_lint <workflow file> [check.sh path]: text lint of the CI workflow (AC1, AC3). No YAML parser.
 ci_lint() {
-  local f=$1 script=${2:-$ROOT/test/check.sh} fail=0 keys perm bad subs s usage arms
+  local f=$1 script=${2:-$ROOT/test/check.sh} fail=0 keys onblock perm bad subs s usage arms
   keys=$(awk '/^on:/ { on = 1; next } /^[^ #]/ { on = 0 } on && /^  [a-z_]+:/ { sub(/^  /, ""); sub(/:.*/, ""); printf "%s ", $0 }' "$f")
-  [ "$keys" = "pull_request push " ] && grep -q '^    branches: \[main\]$' "$f"
-  verdict $? "triggers are pull_request and push to main only" "triggers: ${keys:-none}, want pull_request and push (branches: [main])"
+  onblock=$(awk '/^on:/ { on = 1 } on && /^[^ #]/ && !/^on:/ { on = 0 } on && NF && !/^ *#/' "$f")
+  [ "$onblock" = $'on:\n  pull_request:\n  push:\n    branches: [main]' ]
+  verdict $? "on: block is exactly pull_request and push to main" "triggers: on: block differs from pull_request plus push branches [main] (keys: ${keys:-none})"
   perm=$(awk '/^permissions:/ { print; on = 1; next } on && /^[^ #]/ { on = 0 } on && NF && !/^ *#/' "$f")
   [ "$perm" = $'permissions:\n  contents: read' ]
   verdict $? "top-level permissions: contents: read" "top-level permissions is not exactly contents: read"
@@ -315,7 +316,11 @@ ci_lint() {
   verdict $? "no github.head_ref or continue-on-error" "github.head_ref or continue-on-error present"
   ! grep -q 'github\.event' "$f"
   verdict $? "no github.event expression" "github.event expression present"
-  bad=$(grep -E '^[[:space:]]*(- )?uses:' "$f" | grep -vE 'uses: [^@ ]+@[0-9a-f]{40} # v[0-9]+\.[0-9]+\.[0-9]+$')
+  ! grep -qE 'github[[:space:]]*\[|toJSON\([[:space:]]*github' "$f"
+  verdict $? "no github index or toJSON(github) expression" "github index or toJSON(github) expression present"
+  ! grep -vE '^[[:space:]]*#' "$f" | grep -qE '(^|[[:space:]{,-])(if|shell|defaults)[[:space:]]*:'
+  verdict $? "no if:, shell: or defaults: (every step runs)" "if:, shell: or defaults: present, a step may never run"
+  bad=$(grep -vE '^[[:space:]]*#' "$f" | grep 'uses:' | grep -vE 'uses: [^@ ]+@[0-9a-f]{40} # v[0-9]+\.[0-9]+\.[0-9]+$')
   [ -z "$bad" ]
   verdict $? "every uses: is a 40-hex sha with a version comment" "uses: not sha-pinned with a version comment: $bad"
   grep -q '^ *fetch-depth: 0$' "$f"
@@ -339,7 +344,20 @@ ci_lint() {
   return "$fail"
 }
 
-ci() { ci_lint "$ROOT/.github/workflows/check.yml"; }
+# ci_hygiene <repo>: no eval result files are tracked
+ci_hygiene() {
+  local fail=0
+  [ -z "$(git -C "$1" ls-files evals/results)" ]
+  verdict $? "no tracked files under evals/results" "evals/results has tracked files"
+  return "$fail"
+}
+
+ci() {
+  local rc=0
+  ci_lint "$ROOT/.github/workflows/check.yml" || rc=1
+  ci_hygiene "$ROOT" || rc=1
+  return "$rc"
+}
 
 # ci_selftest: feed bad variants of the real workflow to ci_lint; each must FAIL with its own message.
 ci_selftest() {
@@ -376,7 +394,21 @@ ci_selftest() {
   ccase no-fetch-depth 'fetch-depth' '/fetch-depth: 0/d'
   ccase no-persist-credentials 'persist-credentials' '/persist-credentials: false/d'
   ccase no-timeout 'timeout-minutes' '/timeout-minutes: 10/d'
+  ccase on-tags 'triggers' 's|^    branches: \[main\]$|    tags: [v1]|'
+  ccase on-branches-ignore 'triggers' 's|^    branches: \[main\]$|    branches-ignore: [x]|'
+  ccase on-branches-in-pull-request 'triggers' '/^    branches: \[main\]$/d; s|^  pull_request:$|&\n    branches: [main]|'
+  ccase on-paths-in-pull-request 'triggers' 's|^  pull_request:$|&\n    paths: [x]|'
+  ccase step-if-false 'if:, shell:' 's|^      - run: test/check.sh guard$|&\n        if: false|'
+  ccase job-if-false 'if:, shell:' 's|^    timeout-minutes: 10$|&\n    if: false|'
+  ccase step-shell 'if:, shell:' 's|^      - run: test/check.sh guard$|&\n        shell: true|'
+  ccase top-defaults 'if:, shell:' 's|^permissions:$|defaults:\n  run:\n    shell: true\n\n&|'
+  ccase flow-mapping-uses 'sha-pinned' 's|^      - uses: actions/setup-node@.*|      - {uses: actions/setup-node@v4, with: {node-version: 20}}|'
+  ccase github-index 'github index' 's|^      - run: test/check.sh guard$|      - run: echo ${{ github['"'"'head_ref'"'"'] }}|'
+  ccase tojson-github 'github index' 's|^      - run: test/check.sh guard$|      - run: echo ${{ toJSON(github) }}|'
   ccase unlisted-subcommand 'subcommand fieldnotes' '/run: test\/check.sh fieldnotes$/d'
+  mkdir "$tmp/h" && git -C "$tmp/h" init -q && mkdir -p "$tmp/h/evals/results" && : >"$tmp/h/evals/results/r.json" && git -C "$tmp/h" add -f .
+  out=$(ci_hygiene "$tmp/h"); rc=$?
+  if [ "$rc" -eq 1 ] && printf '%s\n' "$out" | grep -q '^FAIL no tracked\|^FAIL evals/results'; then echo "ok   selftest tracked-eval-results"; else echo "FAIL selftest tracked-eval-results rc=$rc: $out"; fail=1; fi
   return "$fail"
 }
 

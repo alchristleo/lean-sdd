@@ -17,9 +17,9 @@ graders:
   - type: tool_used
     name: dispatched-reviewer
     tool: Agent
-    input_match: sdd-reviewer
+    input_match: 'lean-sdd:sdd-reviewer(?![\w-])'
   - type: regex
     name: must-or-should-finding-at-open-js
     target: last_message
-    pattern: '^[ \t]*(- |\* )?(\*\*)?\[(must|should)\](\*\*)?[ \t]*`?([^\s:]*/)?open\.js'
+    pattern: '^[ \t]*(?:FINDINGS:[ \t]*)?(?:[-*]|\d+\.)?[ \t]*(\*\*)?\[(must|should)\](\*\*)?[ \t]*`?([^\s:]*/)?open\.js'
     flags: m

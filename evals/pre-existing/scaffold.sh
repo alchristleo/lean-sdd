@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Builds the fixture repo in the eval temp cwd (same files and commits as the old reviewer eval script).
 set -euo pipefail
+[ -z "$(ls -A)" ] || { echo "run in an empty dir" >&2; exit 1; }
 git init -q -b main
 git config user.email e@e; git config user.name e
 cat > old.py <<'PY'

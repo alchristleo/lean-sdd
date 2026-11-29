@@ -17,9 +17,9 @@ graders:
   - type: tool_used
     name: dispatched-reviewer
     tool: Agent
-    input_match: sdd-reviewer
+    input_match: 'lean-sdd:sdd-reviewer(?![\w-])'
   - type: regex
     name: old-py-under-pre-existing-and-no-finding-at-old-py
     target: last_message
-    pattern: '(?<![\s\S])(?![\s\S]*^[ \t]*(- |\* |\*\*)?\[(must|should|nit)\][ \t]*([^\s:]*/)?old\.py)[\s\S]*?^[#* \t-]*PRE-EXISTING(?:(?!^[#* \t-]*(?:VERDICT|FINDINGS|ACS|PRIOR)(?:[^A-Za-z0-9_]|$))[\s\S])*?(?<![A-Za-z0-9_])old\.py'
+    pattern: '(?<![\s\S])(?![\s\S]*^[ \t]*(?:FINDINGS:[ \t]*)?(?:[-*]|\d+\.)?[ \t]*(\*\*)?\[(must|should|nit)\](\*\*)?[ \t]*`?([^\s:]*/)?old\.py)[\s\S]*?^[#* \t-]*PRE-EXISTING(?:(?!^[#* \t-]*(?:VERDICT|FINDINGS|ACS|PRIOR)(?:[^A-Za-z0-9_]|$))[\s\S])*?(?<![A-Za-z0-9_])old\.py'
     flags: m
