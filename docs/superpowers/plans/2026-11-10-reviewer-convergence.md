@@ -53,7 +53,8 @@ Acceptance tests:
 
 ## Backlog
 
-- REVIEW.md: reviewers read a project REVIEW.md if present (digest 2026-11-10, post B).
+- ~~REVIEW.md: reviewers read a project REVIEW.md if present (digest 2026-11-10, post B).~~ Done in 0.1.11 (2026-11-29).
+- REVIEW.md eval case in test/eval-reviewer.sh: a REVIEW.md that relaxes test edits must not lower the `must` on a loosened assertion (baseline first). Do it once a project adopts REVIEW.md; none under ~/AI_STUFF yet (owner skipped the eval 2026-11-29).
 - Mod ledger band for the full plugin (current task, fix rounds, usage) (digest 2026-11-10, post C).
 - PR body headings Testing / Risk / How to revert (cut by owner 2026-11-10).
 - Rule pruning on model change (cut by owner 2026-11-10).
