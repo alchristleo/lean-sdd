@@ -58,4 +58,7 @@ COORD T2 started before T1 review done (dispatch slip); T2 reported b0bb296, pin
 COORD review fail eadc8a5 sdd-reviewer-lite: D5/D5b invocations unrecorded, probe command overclaimed
 T1 coord 3174202 probe invocations marked unrecorded; T3 AC4 re-proves D4/D5/D5b
 COORD review fail 3174202 sdd-reviewer-lite round 2 (cap): D5/D5b lines not relabeled, tense 'prove' vs pending T3, D4 header; owner decides
+T1 coord 2235d0b wording fix, owner: no 3rd review (cap)
+T1 done 2235d0b sdd-implementer D2b(lite npm CLI) D4a D5a D5b-a; Bash evals need owner bwrap+socat
+T2 fix b0bb296 sdd-reviewer fix-needed 3 should: empty usage parse passes, job-level permissions bypass, secrets[...] bypass; nit head_ref/continue-on-error
 
