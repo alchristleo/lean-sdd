@@ -45,6 +45,10 @@ Branch: `ci-evals`. Smoke command: none. This milestone changes repo tooling, no
 - REVIEW.md eval case (must-not-lower guard), once a project adopts REVIEW.md.
 - actionlint at a pinned sha, if the text lint misses something.
 - ci lint: bracket form `github['head_ref']` is not caught (T2 re-review nit).
+
+### Checks
+
+- test/check.sh: fail when `git grep eval-reviewer` with the AC6 pathspec is non-empty (T3 review CHECK; a one-off removal grep, so only worth it if removals recur).
 - review-pkg.sh leaves out docs/superpowers, so a spec-only task gets an empty package (T1 review). Option: a flag that includes it.
 
 ## Ledger
@@ -70,4 +74,6 @@ COORD AC2 PR 15 CI check pass 14s at 96bc28e
 COORD AC5 HEAD old/new: pre-existing 3/3 PASS both; comments 3/3 PASS both; comments-outside 3/3 PASS both
 COORD AC5 baseline bd62e10 pre-existing: old 0/3, new 0/3 (dispatch ok, regex fail); verdicts match
 COORD AC4 D6 command rc 0, 9/9 score 1.0, $1.33; T3 runs 25/30, eval cost ~$2.0
+T3 fix 6f7e975 sdd-reviewer fix-needed must: AC6 grep 4 hits in evals comments
+T3 coord 26656af reword 4 comments; AC6 empty; comments-nit mutation caught by selftest
 
