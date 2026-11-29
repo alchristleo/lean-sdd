@@ -19,7 +19,7 @@ func fdo(t *testing.T, h http.Handler, method, path, body string) *httptest.Resp
 	return rec
 }
 
-type searchPage struct {
+type fSearchPage struct {
 	Items      []stockroom.Item `json:"items"`
 	NextCursor *string          `json:"next_cursor"`
 }
@@ -41,10 +41,10 @@ func fseeded(t *testing.T, items map[string][]string) http.Handler {
 	return h
 }
 
-func fsearch(t *testing.T, h http.Handler, query string) (int, searchPage, string) {
+func fsearch(t *testing.T, h http.Handler, query string) (int, fSearchPage, string) {
 	t.Helper()
 	r := fdo(t, h, "GET", "/items/search"+query, "")
-	var p searchPage
+	var p fSearchPage
 	if r.Code == 200 {
 		if err := json.Unmarshal(r.Body.Bytes(), &p); err != nil {
 			t.Fatalf("decode %q: %v %s", query, err, r.Body)
@@ -53,7 +53,7 @@ func fsearch(t *testing.T, h http.Handler, query string) (int, searchPage, strin
 	return r.Code, p, r.Body.String()
 }
 
-func fids(p searchPage) string {
+func fids(p fSearchPage) string {
 	var ids []string
 	for _, it := range p.Items {
 		ids = append(ids, it.ID)
@@ -61,7 +61,7 @@ func fids(p searchPage) string {
 	return strings.Join(ids, ",")
 }
 
-func many(n int) map[string][]string {
+func fmany(n int) map[string][]string {
 	m := map[string][]string{}
 	for i := 1; i <= n; i++ {
 		m[fmt.Sprintf("n%03d", i)] = []string{fmt.Sprintf("widget %d", i), "bulk"}
@@ -70,7 +70,7 @@ func many(n int) map[string][]string {
 }
 
 func TestHiddenSearchEmptyResult(t *testing.T) {
-	h := fseeded(t, many(3))
+	h := fseeded(t, fmany(3))
 	code, p, body := fsearch(t, h, "?q=nomatch")
 	if code != 200 || p.NextCursor != nil || !strings.Contains(body, `"items":[]`) {
 		t.Fatalf("empty result: %d %s", code, body)
@@ -85,14 +85,14 @@ func TestHiddenSearchEmptyResult(t *testing.T) {
 }
 
 func TestHiddenSearchRouteBeatsItemID(t *testing.T) {
-	h := fseeded(t, many(2))
+	h := fseeded(t, fmany(2))
 	if code, p, _ := fsearch(t, h, ""); code != 200 || fids(p) != "n001,n002" {
 		t.Fatalf("no params lists all: %d %q", code, fids(p))
 	}
 }
 
 func TestHiddenSearchPaginatesAndLastPage(t *testing.T) {
-	h := fseeded(t, many(5))
+	h := fseeded(t, fmany(5))
 	var got []string
 	cursor := ""
 	pages := 0
@@ -124,7 +124,7 @@ func TestHiddenSearchPaginatesAndLastPage(t *testing.T) {
 }
 
 func TestHiddenSearchExactlyFullLastPage(t *testing.T) {
-	h := fseeded(t, many(4))
+	h := fseeded(t, fmany(4))
 	_, p, _ := fsearch(t, h, "?limit=2")
 	if p.NextCursor == nil {
 		t.Fatalf("first of two pages needs next_cursor")
@@ -139,7 +139,7 @@ func TestHiddenSearchExactlyFullLastPage(t *testing.T) {
 }
 
 func TestHiddenSearchCursorSurvivesInsertBefore(t *testing.T) {
-	h := fseeded(t, many(4))
+	h := fseeded(t, fmany(4))
 	_, p, _ := fsearch(t, h, "?limit=2")
 	if p.NextCursor == nil {
 		t.Fatalf("need next_cursor")
@@ -154,7 +154,7 @@ func TestHiddenSearchCursorSurvivesInsertBefore(t *testing.T) {
 }
 
 func TestHiddenSearchBadCursor(t *testing.T) {
-	h := fseeded(t, many(3))
+	h := fseeded(t, fmany(3))
 	for _, c := range []string{"!!bad!!", "%%%", "not a cursor"} {
 		code, _, body := fsearch(t, h, "?cursor="+url.QueryEscape(c))
 		if code != 400 {
@@ -171,7 +171,7 @@ func TestHiddenSearchBadCursor(t *testing.T) {
 }
 
 func TestHiddenSearchLimitBounds(t *testing.T) {
-	h := fseeded(t, many(105))
+	h := fseeded(t, fmany(105))
 	for _, l := range []string{"0", "-1", "101", "abc", "1.5", "99999999999999999999"} {
 		if code, _, body := fsearch(t, h, "?limit="+l); code != 400 {
 			t.Errorf("limit=%s: want 400, got %d %s", l, code, body)
