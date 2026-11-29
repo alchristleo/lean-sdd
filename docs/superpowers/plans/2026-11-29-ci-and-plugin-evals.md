@@ -87,4 +87,6 @@ SEAT correctness pass a4d1975 AC1 literal rules hold; lint blind spots (triggers
 SEAT correctness pass a4d1975 AC3
 SEAT correctness pass a4d1975 AC5
 SEAT correctness pass a4d1975 AC6
+TRIAGE fixed=9 dismissed=0 backlog=1
+COORD spec D6/AC4 change eb0b1f6+e006cf5 (no HOME swap, lean-eval user), pre-mortem folded
 
