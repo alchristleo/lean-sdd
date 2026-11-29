@@ -44,6 +44,7 @@ Branch: `ci-evals`. Smoke command: none. This milestone changes repo tooling, no
 - Stubbed-gh tests for `pr-checks-wait.sh` head-moved and `pr-merge.sh` re-read paths (owner, 2026-11-29: next).
 - REVIEW.md eval case (must-not-lower guard), once a project adopts REVIEW.md.
 - actionlint at a pinned sha, if the text lint misses something.
+- ci lint: bracket form `github['head_ref']` is not caught (T2 re-review nit).
 - review-pkg.sh leaves out docs/superpowers, so a spec-only task gets an empty package (T1 review). Option: a flag that includes it.
 
 ## Ledger
@@ -61,4 +62,6 @@ COORD review fail 3174202 sdd-reviewer-lite round 2 (cap): D5/D5b lines not rela
 T1 coord 2235d0b wording fix, owner: no 3rd review (cap)
 T1 done 2235d0b sdd-implementer D2b(lite npm CLI) D4a D5a D5b-a; Bash evals need owner bwrap+socat
 T2 fix b0bb296 sdd-reviewer fix-needed 3 should: empty usage parse passes, job-level permissions bypass, secrets[...] bypass; nit head_ref/continue-on-error
+T2 done 0754753 sdd-reviewer-lite approve, 18 ci-selftest cases
+MERGE 47896ac T2 merged into ci-evals; 12/12 check.sh subcommands ok
 
