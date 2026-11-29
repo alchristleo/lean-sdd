@@ -110,4 +110,14 @@ CONVERGE dc92d12 10 VERIFIED; AC4, AC5 INCONCLUSIVE pending owner eval run as le
 COORD owner AC4 run 1 at 6c5e5b4 as lean-eval: comments/comments-outside scaffold exit 127 (no node for lean-eval), pre-existing 'Not logged in'; $0; env setup, not code
 SEAT owner pass 6c5e5b4 AC4
 COORD owner AC4 run 2 at 6c5e5b4 as lean-eval: all cases 1.00, exit 0; AC5 new side covered
+MERGED 277119c PR 15 at d53cfb4
+USAGE end 90
 
+
+## Retro (2026-11-29)
+
+- Numbers: tasks=3 fix_rounds=3 coord=5 fix_waves=1 blocked=0 seats pass/fail=6/1 reruns=2 owner=1 triage=[fixed=9 dismissed=0 backlog=1]; 5h usage 12→90%.
+- Waste 1: three review caps hit on evidence wording (T1 spec notes, commit-body citations) because probe commands were never logged when run. Structure: measurement briefs require one ledger line per probe with the exact command and its result line (proposed edit to SKILL.md step 4, pending owner yes).
+- Waste 2: eval environment gaps surfaced one per owner round trip (bwrap/socat, Docker symlinks, node and login for the eval user). Structure: Backlog task `evals/preflight.sh` that checks bwrap, socat, node >= 18, `claude` login and `~/.docker` links before any run.
+- Waste 3: text-lint and regex edge forms kept appearing in every review round. Structure: Backlog actionlint/zizmor at a pinned sha instead of growing `check.sh ci`.
+- Kept: real CI now guards every PR (version bump, lite policy, workflow lint); the HOME-swap credential leak was caught by the security seat before merge.
