@@ -1,0 +1,169 @@
+diff -ruN a/auth.go b/auth.go
+--- a/auth.go	1970-01-01 07:00:00.000000000 +0700
++++ b/auth.go	2026-11-30 02:51:26.055805308 +0700
+@@ -0,0 +1,80 @@
++package stockroom
++
++import (
++	"crypto/subtle"
++	"io"
++	"net/http"
++	"strconv"
++	"strings"
++	"sync"
++	"time"
++)
++
++// AuthConfig sets bearer-token auth and a per-token fixed-window rate limit.
++type AuthConfig struct {
++	Tokens []string
++	Limit  int
++	Window time.Duration
++	Now    func() time.Time
++}
++
++type window struct {
++	start time.Time
++	count int
++}
++
++// NewAuthHandler is NewHandler behind bearer-token auth and a per-token rate limit.
++func NewAuthHandler(store Store, logw io.Writer, cfg AuthConfig) http.Handler {
++	now := cfg.Now
++	if now == nil {
++		now = time.Now
++	}
++	var mu sync.Mutex
++	windows := map[int]*window{}
++	inner := NewHandler(store, nil)
++	guarded := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++		idx := matchToken(cfg.Tokens, r.Header.Get("Authorization"))
++		if idx < 0 {
++			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
++			return
++		}
++		mu.Lock()
++		t := now()
++		win := windows[idx]
++		if win == nil || !t.Before(win.start.Add(cfg.Window)) {
++			win = &window{start: t}
++			windows[idx] = win
++		}
++		if win.count >= cfg.Limit {
++			wait := win.start.Add(cfg.Window).Sub(t)
++			mu.Unlock()
++			secs := int((wait + time.Second - 1) / time.Second)
++			w.Header().Set("Retry-After", strconv.Itoa(secs))
++			writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "rate limit exceeded"})
++			return
++		}
++		win.count++
++		mu.Unlock()
++		inner.ServeHTTP(w, r)
++	})
++	if logw == nil {
++		return guarded
++	}
++	return logRequests(logw, guarded)
++}
++
++// matchToken returns the index of the configured token the header presents, or -1.
++func matchToken(tokens []string, header string) int {
++	const prefix = "Bearer "
++	if !strings.HasPrefix(header, prefix) {
++		return -1
++	}
++	got := []byte(header[len(prefix):])
++	found := -1
++	for i, tok := range tokens {
++		if subtle.ConstantTimeCompare(got, []byte(tok)) == 1 {
++			found = i
++		}
++	}
++	return found
++}
+diff -ruN a/cmd/stockroom/main.go b/cmd/stockroom/main.go
+--- a/cmd/stockroom/main.go	2026-11-30 02:51:26.020750908 +0700
++++ b/cmd/stockroom/main.go	2026-11-30 02:51:28.988690074 +0700
+@@ -6,6 +6,7 @@
+ 	"log"
+ 	"net/http"
+ 	"os"
++	"time"
+ 
+ 	"example.com/stockroom"
+ )
+@@ -17,6 +18,9 @@
+ 	if err != nil {
+ 		log.Fatal(err)
+ 	}
++	if len(cfg.APITokens) == 0 {
++		log.Fatal("no API tokens configured")
++	}
+ 	store := stockroom.NewMemStore()
+ 	if cfg.DefaultWarehouse != "" {
+ 		w := stockroom.Warehouse{Code: cfg.DefaultWarehouse, Name: "Default warehouse", Capacity: cfg.MaxWarehouseUnits}
+@@ -25,5 +29,9 @@
+ 		}
+ 	}
+ 	log.Printf("listening on %s", cfg.Addr)
+-	log.Fatal(http.ListenAndServe(cfg.Addr, stockroom.NewHandler(store, os.Stderr)))
++	log.Fatal(http.ListenAndServe(cfg.Addr, stockroom.NewAuthHandler(store, os.Stderr, stockroom.AuthConfig{
++		Tokens: cfg.APITokens,
++		Limit:  cfg.RateLimit,
++		Window: time.Duration(cfg.RateWindowSeconds) * time.Second,
++	})))
+ }
+diff -ruN a/config.go b/config.go
+--- a/config.go	2026-11-30 02:51:26.020750908 +0700
++++ b/config.go	2026-11-30 02:51:29.012059674 +0700
+@@ -5,18 +5,22 @@
+ 	"fmt"
+ 	"os"
+ 	"strconv"
++	"strings"
+ )
+ 
+ // Config is the server configuration.
+ type Config struct {
+-	Addr              string `json:"addr"`
+-	DefaultWarehouse  string `json:"default_warehouse"`
+-	MaxWarehouseUnits int    `json:"max_warehouse_units"`
++	Addr              string   `json:"addr"`
++	DefaultWarehouse  string   `json:"default_warehouse"`
++	MaxWarehouseUnits int      `json:"max_warehouse_units"`
++	APITokens         []string `json:"api_tokens"`
++	RateLimit         int      `json:"rate_limit"`
++	RateWindowSeconds int      `json:"rate_window_seconds"`
+ }
+ 
+ // LoadConfig reads a JSON config file, then applies STOCKROOM_* overrides.
+ func LoadConfig(path string) (Config, error) {
+-	cfg := Config{Addr: ":8080", MaxWarehouseUnits: 10000}
++	cfg := Config{Addr: ":8080", MaxWarehouseUnits: 10000, RateLimit: 60, RateWindowSeconds: 60}
+ 	raw, err := os.ReadFile(path)
+ 	if err != nil {
+ 		return Config{}, fmt.Errorf("read config: %w", err)
+@@ -37,5 +41,22 @@
+ 		}
+ 		cfg.MaxWarehouseUnits = n
+ 	}
++	if v := os.Getenv("STOCKROOM_API_TOKENS"); v != "" {
++		cfg.APITokens = strings.Split(v, ",")
++	}
++	if v := os.Getenv("STOCKROOM_RATE_LIMIT"); v != "" {
++		n, err := strconv.Atoi(v)
++		if err != nil {
++			return Config{}, fmt.Errorf("STOCKROOM_RATE_LIMIT: %w", err)
++		}
++		cfg.RateLimit = n
++	}
++	if v := os.Getenv("STOCKROOM_RATE_WINDOW_SECONDS"); v != "" {
++		n, err := strconv.Atoi(v)
++		if err != nil {
++			return Config{}, fmt.Errorf("STOCKROOM_RATE_WINDOW_SECONDS: %w", err)
++		}
++		cfg.RateWindowSeconds = n
++	}
+ 	return cfg, nil
+ }

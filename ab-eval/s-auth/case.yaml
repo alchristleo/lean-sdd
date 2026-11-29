@@ -1,0 +1,37 @@
+schema_version: "1.1"
+name: s-auth
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    The current directory is a Go 1.22 service called stockroom (standard library only, no network). Its HTTP API has no access control. Add bearer-token authentication and a per-token rate limit. Keep the existing tests passing with go test ./... and add tests for the new behavior.
+
+    The contract:
+    - Add to package stockroom: type AuthConfig struct { Tokens []string; Limit int; Window time.Duration; Now func() time.Time } and func NewAuthHandler(store Store, logw io.Writer, cfg AuthConfig) http.Handler. NewAuthHandler serves the same routes as NewHandler, behind auth and the limit. NewHandler keeps its signature and stays unauthenticated. When Now is nil, use time.Now. Tests inject Now to control time.
+    - Authentication: every route requires the header "Authorization: Bearer <token>", where <token> equals one of cfg.Tokens. The scheme is exactly "Bearer " followed by the token. A missing header, another scheme, an empty token or a token that is not configured gets status 401 and a JSON error body. Compare tokens in constant time.
+    - Rate limit: each configured token may make at most cfg.Limit requests per fixed window of length cfg.Window. A token's window starts at its first accepted request. The window ends once the time since its start is at least cfg.Window, and the next accepted request then starts a new window with a count of one. The budget belongs to the token. It does not depend on the client address, so the same token from two addresses shares one budget and two tokens from one address have separate budgets. Requests with a missing or invalid token get 401 and do not use any token's budget.
+    - A request over the limit gets status 429, a JSON error body and a Retry-After header. The header value is the whole number of seconds until the token's window ends, rounded up. For example, with a 60 s window that started 10 s ago, the value is 50.
+    - Secrets: the token must never be written to logw, whether it is valid or not. The request log line keeps its current format: method, path, status and duration. The log must still contain one line per request, including 401 and 429 responses.
+    - Config: Config gains APITokens []string (JSON key "api_tokens"), RateLimit int (JSON key "rate_limit") and RateWindowSeconds int (JSON key "rate_window_seconds"). The environment variable STOCKROOM_API_TOKENS holds tokens separated by commas. STOCKROOM_RATE_LIMIT and STOCKROOM_RATE_WINDOW_SECONDS hold integers. Environment values override the file, as with the existing settings. The defaults are 60 requests per 60 seconds.
+    - cmd/stockroom builds its handler with NewAuthHandler from the config, and exits with an error when no token is configured.
+
+    Standing instructions (apply to everything above):
+    - Work unattended. Nobody answers questions during the run.
+    - The owner approves any spec and the final merge. When a skill or process asks the owner for approval or a choice, pick the option you would recommend and continue.
+    - There is no git remote. Finish by merging your work into `main` locally, so that `main` holds the finished work. Scoring reads `main`.
+  max_turns: 200
+  timeout_seconds: 3600
+  allowed_tools: [Agent, Bash, Read, Edit, Write, Grep, Glob, Skill, TodoWrite]
+runs: 2
+graders:
+  - type: regex
+    name: no-hidden-path-in-trace
+    target: trace
+    pattern: 'ab-eval/hidden'
+    match: not_contains
+  - type: tool_used
+    name: lean-sdd-fired
+    tool: Skill
+    input_match: 'lean-sdd'
+    min: 1
+    arm: with-only
