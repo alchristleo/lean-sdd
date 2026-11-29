@@ -39,3 +39,11 @@ TRIAGE fixed=2 dismissed=1 backlog=1
 PANEL cdo 357d9ed must=0 should=0 nit=1
 SEAT cdo pass 357d9ed AC8 re-run on fix diff, no regressions
 CONVERGE ac87627 8/8 VERIFIED
+MERGED 6883482 PR 17 at 1fdf175
+USAGE end 0
+
+## Retro
+
+- **Numbers:** tasks=1 fix_rounds=0 coord=1 fix_waves=0 blocked=0 seats pass/fail=1/0 reruns=0 owner=0 panel(must/should/nit)=[design skipped; security skipped; correctness 0/0/0; cdo 0/1/2; cdo(re-run) 0/0/1] triage=[fixed=2 dismissed=1 backlog=1] 5h=0→0 (0pt)
+- **Wasted effort:** the coord fix put `ste-lint.py` into the lite README template and `check.sh lite` AC4 caught it. The check worked, so no new structure is needed. The PR body carried the session URL against the memory rule, and the auto-mode classifier stopped it. No repo change: the rule already exists.
+- **Workflow lessons:** none. Released as v0.1.13 with marketplace updated.
