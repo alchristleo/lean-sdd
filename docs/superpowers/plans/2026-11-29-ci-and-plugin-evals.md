@@ -45,6 +45,7 @@ Branch: `ci-evals`. Smoke command: none. This milestone changes repo tooling, no
 - REVIEW.md eval case (must-not-lower guard), once a project adopts REVIEW.md.
 - actionlint at a pinned sha, if the text lint misses something.
 - ci lint: bracket form `github['head_ref']` is not caught (T2 re-review nit).
+- check.sh version: a downgrade or any different version string passes; compare with sort -V (panel correctness PRE-EXISTING, check.sh:176).
 
 ### Checks
 
@@ -78,4 +79,12 @@ T3 fix 6f7e975 sdd-reviewer fix-needed must: AC6 grep 4 hits in evals comments
 T3 coord 26656af reword 4 comments; AC6 empty; comments-nit mutation caught by selftest
 T3 done d734ca6 sdd-reviewer-lite approve (coord 26656af ok; nit wording applied)
 PANEL design skipped <300 lines non-test code (workflow + docs; check.sh/evals are tests)
+PANEL security a4d1975 must=0 should=1 nit=1
+SEAT security pass a4d1975 AC11 workflow+scaffolds ok; exception: eval HOME swap drops sandbox home deny roots (should)
+COORD DIRECTORY pass: plugin-lite untouched, validate --profile directory ok, lite md/json/png only
+PANEL correctness a4d1975 must=0 should=6 nit=1
+SEAT correctness pass a4d1975 AC1 literal rules hold; lint blind spots (triggers, if/shell, flow uses, github[ ) as shoulds
+SEAT correctness pass a4d1975 AC3
+SEAT correctness pass a4d1975 AC5
+SEAT correctness pass a4d1975 AC6
 
