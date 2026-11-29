@@ -104,4 +104,5 @@ SEAT security pass 7319e01 AC11 docs generic, no isolation claim; workflow + sca
 COORD DIRECTORY pass (final re-run)
 COORD the T1 blocker line's HOME=<empty> CLAUDE_CONFIG_DIR route is superseded by D6 (never swap HOME for evals)
 COORD review fail 7319e01 sdd-reviewer-lite: README claims lack commit-body source; D2 HOME form unmarked
+COORD review fail 0390868 sdd-reviewer-lite round 2 (cap): commit body cites 2 sources inaccurately (canary ledger line lacks error text; f30b2d0 not in ledger); quote cut unmarked; owner decides
 
