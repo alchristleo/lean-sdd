@@ -46,6 +46,8 @@ Branch: `ci-evals`. Smoke command: none. This milestone changes repo tooling, no
 - actionlint at a pinned sha, if the text lint misses something.
 - ci lint: bracket form `github['head_ref']` is not caught (T2 re-review nit).
 - check.sh version: a downgrade or any different version string passes; compare with sort -V (panel correctness PRE-EXISTING, check.sh:176).
+- ci lint edge forms (fix-wave re-review): bare `${{ github }}`, `format('{0}', github)`, quoted `"uses":` key. Long-term: actionlint or zizmor at a pinned sha.
+- Eval grader edge forms (fix-wave re-review): finding at old.py/open.js written with a bold path, a backticked tag or a `###` heading.
 
 ### Checks
 
