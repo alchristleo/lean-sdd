@@ -77,6 +77,7 @@ Research first (docs, code). Classify each open fork:
 - **Observable fact** (behavior, timing, load, output, which design handles a workload):
   don't ask, don't settle it by argument. Add a prototype/measurement task that settles
   it as the first plan task, and mark the dependent decision `pending: T1`.
+  Its brief logs one ledger line per probe as it runs: `PROBE T1 <exact command> -> <result>`.
 - **Technical call the code or docs settle:** decide, state it in Decisions.
 - **Product, taste, or ambiguous intent:** ask.
 
