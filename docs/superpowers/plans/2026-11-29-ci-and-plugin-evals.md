@@ -107,4 +107,7 @@ COORD review fail 7319e01 sdd-reviewer-lite: README claims lack commit-body sour
 COORD review fail 0390868 sdd-reviewer-lite round 2 (cap): commit body cites 2 sources inaccurately (canary ledger line lacks error text; f30b2d0 not in ledger); quote cut unmarked; owner decides
 COORD d24f2f1 empty commit corrects 0390868 citations; owner: no 3rd review (cap)
 CONVERGE dc92d12 10 VERIFIED; AC4, AC5 INCONCLUSIVE pending owner eval run as lean-eval
+COORD owner AC4 run 1 at 6c5e5b4 as lean-eval: comments/comments-outside scaffold exit 127 (no node for lean-eval), pre-existing 'Not logged in'; $0; env setup, not code
+SEAT owner pass 6c5e5b4 AC4
+COORD owner AC4 run 2 at 6c5e5b4 as lean-eval: all cases 1.00, exit 0; AC5 new side covered
 
