@@ -102,4 +102,6 @@ T3 coord 22e066b evals/README generic (trusted commits, Docker-symlink refusal, 
 PANEL security 7319e01 must=0 should=0 nit=1
 SEAT security pass 7319e01 AC11 docs generic, no isolation claim; workflow + scaffolds unchanged
 COORD DIRECTORY pass (final re-run)
+COORD the T1 blocker line's HOME=<empty> CLAUDE_CONFIG_DIR route is superseded by D6 (never swap HOME for evals)
+COORD review fail 7319e01 sdd-reviewer-lite: README claims lack commit-body source; D2 HOME form unmarked
 
