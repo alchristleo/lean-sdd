@@ -64,4 +64,6 @@ T1 done 2235d0b sdd-implementer D2b(lite npm CLI) D4a D5a D5b-a; Bash evals need
 T2 fix b0bb296 sdd-reviewer fix-needed 3 should: empty usage parse passes, job-level permissions bypass, secrets[...] bypass; nit head_ref/continue-on-error
 T2 done 0754753 sdd-reviewer-lite approve, 18 ci-selftest cases
 MERGE 47896ac T2 merged into ci-evals; 12/12 check.sh subcommands ok
+COORD owner installed bubblewrap 0.6.1 + socat; canary scaf with --allow-tools Bash, CLAUDE_CONFIG_DIR+empty HOME: score 1.00, $0.14
+PR 15 draft opened, CI wait running
 
