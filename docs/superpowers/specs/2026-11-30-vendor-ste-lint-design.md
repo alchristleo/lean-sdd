@@ -59,3 +59,22 @@ milestone only changes the path after it.
 6. Install smoke expects 1 skill in both editions: `grep -c 'skills" -eq 1' test/install-smoke.sh` prints 2. (Running the smoke needs network: `check: owner at gate`, optional.)
 7. Version 0.1.13 in both manifests + a CHANGELOG line: `grep -c '"version": "0.1.13"' .claude-plugin/plugin.json plugin-lite/.claude-plugin/plugin.json && grep -c '^2026-11-30.*asd-ste100' skills/lean-sdd/CHANGELOG.md`
 8. README and lite README wording is clear to a plugin user choosing an edition: `check: seat panel-cdo`.
+
+## Status (converged 2026-11-30)
+
+Base 06e8ddc, HEAD 4c656f2. Every Check command was run as written.
+
+| # | criterion | verdict | evidence |
+|---|-----------|---------|----------|
+| 1 | skill gone from both editions | VERIFIED | `test ! -e skills/asd-ste100 && test ! -e plugin-lite/skills/asd-ste100`, rc=0 |
+| 2 | linter and license moved unchanged, selftest | VERIFIED | both `cmp` silent, `ste-lint.py --selftest` prints `selftest OK` |
+| 3 | no stale reference repo-wide | VERIFIED | grep pipeline prints nothing |
+| 4 | agents name new path once each | VERIFIED | counts 1 and 1, `= 11` test rc=0 |
+| 5 | CI checks and lite validate | VERIFIED | all 12 `test/check.sh` checks rc=0 (last: `ci-selftest ok selftest tracked-eval-results`); `claude plugin validate --profile directory plugin-lite` prints `Validation passed` |
+| 6 | install smoke expects 1 skill in both | VERIFIED (grep part) | `grep -c 'skills" -eq 1' test/install-smoke.sh` prints 2; network smoke run not done (optional, owner) |
+| 7 | version 0.1.13 + CHANGELOG line | VERIFIED | both manifests count 1, CHANGELOG count 1 |
+| 8 | README wording clear to plugin user | VERIFIED | ledger `SEAT cdo pass 357d9ed AC8 re-run on fix diff, no regressions`; later commits (4c656f2) touch only the plan ledger |
+
+Open findings: none. The panel cdo should=1 was handled by `TRIAGE fixed=2 dismissed=1 backlog=1`; the later nit (357d9ed, nit=1) is not a must or should.
+
+Deviations: none. Timing criteria: none.
