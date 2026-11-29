@@ -53,4 +53,5 @@ COORD T1 stopped by owner before report, no commit. Probe results (scratch t1, 6
 COORD T1 eval runs 9 total (6 interrupted + 3) vs cap 6; overrun reported to owner
 COORD T1 blocker: Bash evals need bubblewrap+socat (owner sudo); HOME=<empty> CLAUDE_CONFIG_DIR=~/.claude avoids Docker symlink check
 T1 fix bde33c6 sdd-reviewer-lite fix-needed 3 must: D4/D5/D5b evidence lacks commands, D5b allow-tools claim unsourced, Docker diagnosis unsourced; should: decide lite
+T1 coord eadc8a5 spec evidence: commands, run ids, help quote; lite -> npm CLI; D6 one command
 
