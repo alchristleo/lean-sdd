@@ -66,4 +66,8 @@ T2 done 0754753 sdd-reviewer-lite approve, 18 ci-selftest cases
 MERGE 47896ac T2 merged into ci-evals; 12/12 check.sh subcommands ok
 COORD owner installed bubblewrap 0.6.1 + socat; canary scaf with --allow-tools Bash, CLAUDE_CONFIG_DIR+empty HOME: score 1.00, $0.14
 PR 15 draft opened, CI wait running
+COORD AC2 PR 15 CI check pass 14s at 96bc28e
+COORD AC5 HEAD old/new: pre-existing 3/3 PASS both; comments 3/3 PASS both; comments-outside 3/3 PASS both
+COORD AC5 baseline bd62e10 pre-existing: old 0/3, new 0/3 (dispatch ok, regex fail); verdicts match
+COORD AC4 D6 command rc 0, 9/9 score 1.0, $1.33; T3 runs 25/30, eval cost ~$2.0
 
