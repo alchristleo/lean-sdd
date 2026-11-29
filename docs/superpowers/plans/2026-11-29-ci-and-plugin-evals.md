@@ -48,4 +48,5 @@ Branch: `ci-evals`. Smoke command: none. This milestone changes repo tooling, no
 ## Ledger
 USAGE start 12
 PLAN fd7a81e plan written, spec approved by owner 2026-11-29
+COORD T1 stopped by owner before report, no commit. Probe results (scratch t1, 6 eval runs): case.yaml schema 1.1 scaffold_script works (git init+2 commits, cwd /tmp/claude-eval-*/home/cwd) -> D4a; regex grader (target last_message, match count:N) passes -> D5a go; Agent dispatch of lean-sdd:sdd-reviewer + tool_used grader passes -> D5b(a) possible. Later combined runs failed: Docker credential-store symlink error; Bash grant refused: machine cannot confine shell (no sandbox). D2 not measured.
 
