@@ -5,7 +5,8 @@
 Build a harness that answers one question with data: on the same tasks, does lean-sdd beat
 superpowers alone on hidden-test quality, and at what cost and time? This milestone ships the
 harness and one pilot run (task M, both arms). The 12 real runs and the decision report are owner
-time after the merge.
+time after the merge. The pilot is also the T1 probe that settles the `pending` facts below
+(owner, 2026-11-30: one run, not two).
 
 ## Non-goals
 
