@@ -44,6 +44,7 @@ Branch: `ci-evals`. Smoke command: none. This milestone changes repo tooling, no
 - Stubbed-gh tests for `pr-checks-wait.sh` head-moved and `pr-merge.sh` re-read paths (owner, 2026-11-29: next).
 - REVIEW.md eval case (must-not-lower guard), once a project adopts REVIEW.md.
 - actionlint at a pinned sha, if the text lint misses something.
+- review-pkg.sh leaves out docs/superpowers, so a spec-only task gets an empty package (T1 review). Option: a flag that includes it.
 
 ## Ledger
 USAGE start 12
@@ -51,4 +52,5 @@ PLAN fd7a81e plan written, spec approved by owner 2026-11-29
 COORD T1 stopped by owner before report, no commit. Probe results (scratch t1, 6 eval runs): case.yaml schema 1.1 scaffold_script works (git init+2 commits, cwd /tmp/claude-eval-*/home/cwd) -> D4a; regex grader (target last_message, match count:N) passes -> D5a go; Agent dispatch of lean-sdd:sdd-reviewer + tool_used grader passes -> D5b(a) possible. Later combined runs failed: Docker credential-store symlink error; Bash grant refused: machine cannot confine shell (no sandbox). D2 not measured.
 COORD T1 eval runs 9 total (6 interrupted + 3) vs cap 6; overrun reported to owner
 COORD T1 blocker: Bash evals need bubblewrap+socat (owner sudo); HOME=<empty> CLAUDE_CONFIG_DIR=~/.claude avoids Docker symlink check
+T1 fix bde33c6 sdd-reviewer-lite fix-needed 3 must: D4/D5/D5b evidence lacks commands, D5b allow-tools claim unsourced, Docker diagnosis unsourced; should: decide lite
 
