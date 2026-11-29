@@ -298,17 +298,21 @@ lite() {
   return "$fail"
 }
 
-# ci_lint <workflow file>: text lint of the CI workflow (AC1, AC3). No YAML parser.
+# ci_lint <workflow file> [check.sh path]: text lint of the CI workflow (AC1, AC3). No YAML parser.
 ci_lint() {
-  local f=$1 fail=0 keys perm bad subs s usage
+  local f=$1 script=${2:-$ROOT/test/check.sh} fail=0 keys perm bad subs s usage arms
   keys=$(awk '/^on:/ { on = 1; next } /^[^ #]/ { on = 0 } on && /^  [a-z_]+:/ { sub(/^  /, ""); sub(/:.*/, ""); printf "%s ", $0 }' "$f")
   [ "$keys" = "pull_request push " ] && grep -q '^    branches: \[main\]$' "$f"
   verdict $? "triggers are pull_request and push to main only" "triggers: ${keys:-none}, want pull_request and push (branches: [main])"
   perm=$(awk '/^permissions:/ { print; on = 1; next } on && /^[^ #]/ { on = 0 } on && NF && !/^ *#/' "$f")
   [ "$perm" = $'permissions:\n  contents: read' ]
   verdict $? "top-level permissions: contents: read" "top-level permissions is not exactly contents: read"
-  ! grep -q 'secrets\.' "$f"
-  verdict $? "no secrets reference" "secrets. reference present"
+  ! grep -qw 'secrets' "$f"
+  verdict $? "no secrets reference" "secrets reference present"
+  ! grep -qE '^ +permissions:|(write|id-token)$' "$f"
+  verdict $? "no job-level permissions or write scope" "indented permissions: or write/id-token scope present"
+  ! grep -qE 'github\.head_ref|continue-on-error' "$f"
+  verdict $? "no github.head_ref or continue-on-error" "github.head_ref or continue-on-error present"
   ! grep -q 'github\.event' "$f"
   verdict $? "no github.event expression" "github.event expression present"
   bad=$(grep -E '^[[:space:]]*(- )?uses:' "$f" | grep -vE 'uses: [^@ ]+@[0-9a-f]{40} # v[0-9]+\.[0-9]+\.[0-9]+$')
@@ -320,8 +324,11 @@ ci_lint() {
   verdict $? "checkout persist-credentials: false" "missing persist-credentials: false"
   grep -q '^    timeout-minutes: 10$' "$f"
   verdict $? "job timeout-minutes: 10" "missing timeout-minutes: 10"
-  usage=$(grep -m1 '^  \*) echo "usage: test/check.sh ' "$ROOT/test/check.sh" | sed 's/.*test\/check\.sh //; s/".*//')
+  usage=$(grep -m1 '^  \*) echo "usage: test/check.sh ' "$script" | sed 's/.*test\/check\.sh //; s/".*//')
   subs=${usage//|/ }
+  arms=$(sed -n '/^case ${1:-} in/,$p' "$script" | grep -oE '^  [a-z-]+\)' | tr -d ' )' | tr '\n' ' ')
+  [ -n "$subs" ] && [ "$subs " = "${arms}" ] && [ "$(wc -w <<<"$subs")" -ge 12 ]
+  verdict $? "usage line matches the dispatch arms" "usage line (${subs:-empty}) does not match dispatch arms ($arms)"
   for s in $subs; do
     if grep -qE "^[[:space:]]*(- )?run: test/check\.sh $s\$" "$f" || grep -qE "^[[:space:]]*# excluded: $s: ." "$f"; then
       echo "ok   subcommand $s is run or excluded"
@@ -349,12 +356,21 @@ ci_selftest() {
       *) if [ "$rc" -eq 1 ] && printf '%s\n' "$out" | grep -q "^FAIL .*$2"; then echo "ok   selftest $1"; else echo "FAIL selftest $1 rc=$rc: $out"; fail=1; fi ;;
     esac
   }
+  # scase: a check.sh copy whose usage line no longer parses
+  sed 's/echo "usage: test/echo "Usage: test/' "$ROOT/test/check.sh" >"$tmp/c.sh"
+  out=$(ci_lint "$wf" "$tmp/c.sh"); rc=$?
+  if [ "$rc" -eq 1 ] && printf '%s\n' "$out" | grep -q '^FAIL usage line'; then echo "ok   selftest usage-unparsable"; else echo "FAIL selftest usage-unparsable rc=$rc: $out"; fail=1; fi
   ccase real-file ok 's/^$//'
   ccase excluded-with-reason ok 's|^      - run: test/check.sh fieldnotes$|      # excluded: fieldnotes: needs the docs folder|'
   ccase pull_request_target 'triggers' 's/^  pull_request:$/  pull_request_target:/'
   ccase no-permissions 'permissions' '/^permissions:$/,/^  contents: read$/d'
   ccase write-all 'permissions' '/^permissions:$/{N;s/.*/permissions: write-all/}'
   ccase secrets 'secrets' 's|^      - run: npm install .*|      - run: echo ${{ secrets.TOKEN }}|'
+  ccase secrets-index 'secrets' 's|^      - run: npm install .*|      - run: echo ${{ secrets["TOKEN"] }}|'
+  ccase secrets-tojson 'secrets' 's|^      - run: npm install .*|      - run: echo ${{ toJSON(secrets) }}|'
+  ccase job-permissions 'indented permissions' 's|^    timeout-minutes: 10$|&\n    permissions:\n      contents: write|'
+  ccase head-ref 'head_ref' 's|^      - run: test/check.sh guard$|      - run: echo ${{ github.head_ref }}|'
+  ccase continue-on-error 'continue-on-error' 's|^    timeout-minutes: 10$|&\n    continue-on-error: true|'
   ccase tag-pinned-checkout 'sha-pinned' 's|\(uses: actions/checkout@\)[0-9a-f]\{40\} # v[0-9.]*|\1v4|'
   ccase github-event-in-run 'github.event' 's|^      - run: test/check.sh guard$|      - run: echo "${{ github.event.pull_request.title }}"|'
   ccase no-fetch-depth 'fetch-depth' '/fetch-depth: 0/d'
