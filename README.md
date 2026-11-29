@@ -141,13 +141,14 @@ Claude also asks when a step is ambiguous and evidence cannot settle it. Source:
 | T1, T2, ... | Tasks in the plan, in order. T1 often settles an open question with a prototype. |
 | Gate | A stop where Claude waits for your explicit yes. There are two: spec and merge. |
 | Implementer, reviewer | Subagents that build one task and check it. `-lite` ones use a cheaper model. |
-| Smoke command | One command in the plan that starts the real app and runs one main flow. Implementers and reviewers run it. |
+| Smoke command | One command in the plan that starts the real app and runs one main flow. Implementers and reviewers run it. If none exists, the plan adds `.claude/skills/verify/SKILL.md`. |
 | Fix round | One "fix needed" verdict from a reviewer. A task gets at most two. |
 | Coord fix | A fix of 10 lines or fewer the main session makes itself, reviewed afterwards. |
-| Trust boundary | Auth, tokens, crypto, payments, personal data, untrusted input, CI workflows, release and install scripts, git hooks, agent hooks or permissions. Adds a security seat. |
+| Trust boundary | Auth, tokens, crypto, payments, personal data, untrusted input, CI workflows, release and install scripts, git hooks, agent hooks or permissions, approval policies (`.claude/approvals.yml`). Adds a security seat. |
 | Panel, seat | End-of-milestone review. Each seat is one lens: correctness, design, security, CDO (look). |
 | Fix wave | One batch of fixes for the panel's findings. |
 | Pre-existing | A problem on lines the task did not touch. It goes to the Backlog, not a fix round. |
+| REVIEW.md | If your repo has one at the root, reviewers follow its severity bar and skip paths. It never lowers a `must`. |
 | Check line | A reviewer's note that names a lint rule, type check or import ban your repo already uses and that would stop a class of mistake. It goes to the Backlog. A class seen twice becomes a task in the next plan. |
 | Spec converge | The final check. Each AC gets VERIFIED, NOT VERIFIED or INCONCLUSIVE. |
 | Ledger | One line per event at the end of the plan, used for pause, resume and metrics. |
