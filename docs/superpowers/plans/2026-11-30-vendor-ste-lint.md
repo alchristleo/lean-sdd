@@ -1,0 +1,27 @@
+# Vendor ste-lint, drop the asd-ste100 skill — plan
+
+Spec: `docs/superpowers/specs/2026-11-30-vendor-ste-lint-design.md` (approved 2026-11-30). Base: 06e8ddc.
+
+## T1 Move the linter, remove the skill, update references
+
+- agent: sdd-implementer-lite. depends-on: none.
+- files: `scripts/vendor/asd-ste100/{ste-lint.py,LICENSE}` (git mv, unchanged bytes), delete
+  `skills/asd-ste100/` and `plugin-lite/skills/asd-ste100/`; edit `agents/sdd-implementer.md`,
+  `agents/sdd-implementer-lite.md`, `scripts/dev/lite-edits.md`, `scripts/dev/build-lite.py`,
+  `test/check.sh`, `test/install-smoke.sh`, `README.md`, `THIRD_PARTY_NOTICES.md`; rebuild
+  `plugin-lite/` with `python3 -I scripts/dev/build-lite.py`; bump both manifests to 0.1.13;
+  `docs/explainer.html` eyebrow "MIT · v0.1.13"; one `skills/lean-sdd/CHANGELOG.md` line dated 2026-11-30.
+- interfaces: agent wording line keeps its 3 rules and "Language conventions win"; full agents run
+  `python3 -I "${CLAUDE_PLUGIN_ROOT}"/scripts/vendor/asd-ste100/ste-lint.py <changed .md files>`;
+  lite agents keep "Re-read the docs you wrote and fix every violation." (no path).
+- acceptance tests: spec AC1–AC7 commands, each green; AC3 is the repo-wide grep with its allowlist.
+- constraints: no change to the linter's code; README credit line says "the vendored wording
+  linter"; the `asd-ste100` linter bullets in README and lite README stay (still true).
+
+## Backlog
+
+- CI step running `ste-lint.py --selftest` (cut in spec).
+
+## Ledger
+
+USAGE start 0
