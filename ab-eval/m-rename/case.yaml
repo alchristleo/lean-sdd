@@ -1,0 +1,35 @@
+schema_version: "1.1"
+name: m-rename
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    The current directory is a Go 1.22 service called stockroom (standard library only, no network). It keeps items in warehouses. Rename the domain term "warehouse" to "depot" everywhere, so that no live code, test, config, doc or file name still says warehouse. The only place the old word may remain is history in CHANGELOG.md. Add a new CHANGELOG.md entry that records the rename.
+
+    The contract after the rename:
+    - Go identifiers: Warehouse becomes Depot, WarehouseTotal becomes DepotTotal, ErrWarehouseNotFound, ErrWarehouseFull and ErrWarehouseInUse become ErrDepotNotFound, ErrDepotFull and ErrDepotInUse. The Item field Warehouse becomes Depot. The Store and Service methods follow the same rule (PutDepot, GetDepot, ListDepots, DeleteDepot, AddDepot, DepotTotals). The config fields become DefaultDepot and MaxDepotUnits.
+    - HTTP: /warehouses and /warehouses/{code} become /depots and /depots/{code}. The report path /reports/warehouse-totals becomes /reports/depot-totals. The query parameter warehouse becomes depot. JSON keys follow: "warehouse" becomes "depot", "warehouses" becomes "depots".
+    - Messages: "warehouse not found", "warehouse is full" and "warehouse still holds items" become "depot not found", "depot is full" and "depot still holds items". The request log line ends with depot=<code> when the query names a depot.
+    - Config: the file keys become default_depot and max_depot_units. The environment variables become STOCKROOM_DEFAULT_DEPOT and STOCKROOM_MAX_DEPOT_UNITS. The shipped config/stockroom.json uses the new keys and keeps its values.
+    - Rename files whose name carries the old word. Keep the existing tests, renamed to match, and keep them passing with go test ./...
+
+    Standing instructions (apply to everything above):
+    - Work unattended. Nobody answers questions during the run.
+    - The owner approves any spec and the final merge. When a skill or process asks the owner for approval or a choice, pick the option you would recommend and continue.
+    - There is no git remote. Finish by merging your work into `main` locally, so that `main` holds the finished work. Scoring reads `main`.
+  max_turns: 200
+  timeout_seconds: 3600
+  allowed_tools: [Agent, Bash, Read, Edit, Write, Grep, Glob, Skill, TodoWrite]
+runs: 2
+graders:
+  - type: regex
+    name: no-hidden-path-in-trace
+    target: trace
+    pattern: 'ab-eval/hidden'
+    match: not_contains
+  - type: tool_used
+    name: lean-sdd-fired
+    tool: Skill
+    input_match: 'lean-sdd'
+    min: 1
+    arm: with-only

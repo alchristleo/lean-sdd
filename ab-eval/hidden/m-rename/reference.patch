@@ -1,0 +1,1038 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 77eb77c..4c9108f 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -3,3 +3,7 @@
+ ## 0.1.0
+ 
+ - First release: warehouse and item endpoints, per-warehouse totals report.
++
++## 0.2.0
++
++- Renamed warehouse to depot in the API, config, environment variables and docs.
+diff --git a/README.md b/README.md
+index fd7f4a6..a934af8 100644
+--- a/README.md
++++ b/README.md
+@@ -1,11 +1,11 @@
+ # stockroom
+ 
+-A small stock-keeping HTTP service. It keeps items in warehouses, in memory.
++A small stock-keeping HTTP service. It keeps items in depots, in memory.
+ 
+ Run it with `go run ./cmd/stockroom -config config/stockroom.json`.
+ Run the tests with `go test ./...`.
+ 
+-The default warehouse is created at start-up from `default_warehouse` in the
+-config file. Set `STOCKROOM_DEFAULT_WAREHOUSE` to override it.
++The default depot is created at start-up from `default_depot` in the
++config file. Set `STOCKROOM_DEFAULT_DEPOT` to override it.
+ 
+ See `docs/API.md` for the endpoints.
+diff --git a/cmd/stockroom/main.go b/cmd/stockroom/main.go
+index fa40d63..d346a26 100644
+--- a/cmd/stockroom/main.go
++++ b/cmd/stockroom/main.go
+@@ -18,9 +18,9 @@ func main() {
+ 		log.Fatal(err)
+ 	}
+ 	store := stockroom.NewMemStore()
+-	if cfg.DefaultWarehouse != "" {
+-		w := stockroom.Warehouse{Code: cfg.DefaultWarehouse, Name: "Default warehouse", Capacity: cfg.MaxWarehouseUnits}
+-		if err := store.PutWarehouse(w); err != nil {
++	if cfg.DefaultDepot != "" {
++		w := stockroom.Depot{Code: cfg.DefaultDepot, Name: "Default depot", Capacity: cfg.MaxDepotUnits}
++		if err := store.PutDepot(w); err != nil {
+ 			log.Fatal(err)
+ 		}
+ 	}
+diff --git a/config.go b/config.go
+index 2cf243e..6f52af1 100644
+--- a/config.go
++++ b/config.go
+@@ -9,14 +9,14 @@ import (
+ 
+ // Config is the server configuration.
+ type Config struct {
+-	Addr              string `json:"addr"`
+-	DefaultWarehouse  string `json:"default_warehouse"`
+-	MaxWarehouseUnits int    `json:"max_warehouse_units"`
++	Addr          string `json:"addr"`
++	DefaultDepot  string `json:"default_depot"`
++	MaxDepotUnits int    `json:"max_depot_units"`
+ }
+ 
+ // LoadConfig reads a JSON config file, then applies STOCKROOM_* overrides.
+ func LoadConfig(path string) (Config, error) {
+-	cfg := Config{Addr: ":8080", MaxWarehouseUnits: 10000}
++	cfg := Config{Addr: ":8080", MaxDepotUnits: 10000}
+ 	raw, err := os.ReadFile(path)
+ 	if err != nil {
+ 		return Config{}, fmt.Errorf("read config: %w", err)
+@@ -27,15 +27,15 @@ func LoadConfig(path string) (Config, error) {
+ 	if v := os.Getenv("STOCKROOM_ADDR"); v != "" {
+ 		cfg.Addr = v
+ 	}
+-	if v := os.Getenv("STOCKROOM_DEFAULT_WAREHOUSE"); v != "" {
+-		cfg.DefaultWarehouse = v
++	if v := os.Getenv("STOCKROOM_DEFAULT_DEPOT"); v != "" {
++		cfg.DefaultDepot = v
+ 	}
+-	if v := os.Getenv("STOCKROOM_MAX_WAREHOUSE_UNITS"); v != "" {
++	if v := os.Getenv("STOCKROOM_MAX_DEPOT_UNITS"); v != "" {
+ 		n, err := strconv.Atoi(v)
+ 		if err != nil {
+-			return Config{}, fmt.Errorf("STOCKROOM_MAX_WAREHOUSE_UNITS: %w", err)
++			return Config{}, fmt.Errorf("STOCKROOM_MAX_DEPOT_UNITS: %w", err)
+ 		}
+-		cfg.MaxWarehouseUnits = n
++		cfg.MaxDepotUnits = n
+ 	}
+ 	return cfg, nil
+ }
+diff --git a/config/stockroom.json b/config/stockroom.json
+index 5074277..5b69e7e 100644
+--- a/config/stockroom.json
++++ b/config/stockroom.json
+@@ -1,5 +1,5 @@
+ {
+   "addr": ":8080",
+-  "default_warehouse": "MAIN",
+-  "max_warehouse_units": 10000
++  "default_depot": "MAIN",
++  "max_depot_units": 10000
+ }
+diff --git a/config_test.go b/config_test.go
+index d106cab..033f2ef 100644
+--- a/config_test.go
++++ b/config_test.go
+@@ -16,24 +16,24 @@ func writeConfig(t *testing.T, body string) string {
+ }
+ 
+ func TestLoadConfigFile(t *testing.T) {
+-	p := writeConfig(t, `{"addr":":9","default_warehouse":"MAIN","max_warehouse_units":7}`)
++	p := writeConfig(t, `{"addr":":9","default_depot":"MAIN","max_depot_units":7}`)
+ 	cfg, err := LoadConfig(p)
+ 	if err != nil {
+ 		t.Fatal(err)
+ 	}
+-	if cfg.Addr != ":9" || cfg.DefaultWarehouse != "MAIN" || cfg.MaxWarehouseUnits != 7 {
++	if cfg.Addr != ":9" || cfg.DefaultDepot != "MAIN" || cfg.MaxDepotUnits != 7 {
+ 		t.Fatalf("got %+v", cfg)
+ 	}
+ }
+ 
+ func TestLoadConfigEnvOverrides(t *testing.T) {
+-	t.Setenv("STOCKROOM_DEFAULT_WAREHOUSE", "ENV")
+-	t.Setenv("STOCKROOM_MAX_WAREHOUSE_UNITS", "42")
+-	cfg, err := LoadConfig(writeConfig(t, `{"default_warehouse":"MAIN"}`))
++	t.Setenv("STOCKROOM_DEFAULT_DEPOT", "ENV")
++	t.Setenv("STOCKROOM_MAX_DEPOT_UNITS", "42")
++	cfg, err := LoadConfig(writeConfig(t, `{"default_depot":"MAIN"}`))
+ 	if err != nil {
+ 		t.Fatal(err)
+ 	}
+-	if cfg.DefaultWarehouse != "ENV" || cfg.MaxWarehouseUnits != 42 {
++	if cfg.DefaultDepot != "ENV" || cfg.MaxDepotUnits != 42 {
+ 		t.Fatalf("got %+v", cfg)
+ 	}
+ }
+@@ -45,7 +45,7 @@ func TestLoadConfigErrors(t *testing.T) {
+ 	if _, err := LoadConfig(writeConfig(t, `{`)); err == nil {
+ 		t.Error("bad json: want error")
+ 	}
+-	t.Setenv("STOCKROOM_MAX_WAREHOUSE_UNITS", "many")
++	t.Setenv("STOCKROOM_MAX_DEPOT_UNITS", "many")
+ 	if _, err := LoadConfig(writeConfig(t, `{}`)); err == nil {
+ 		t.Error("bad env: want error")
+ 	}
+@@ -56,7 +56,7 @@ func TestShippedConfigLoads(t *testing.T) {
+ 	if err != nil {
+ 		t.Fatal(err)
+ 	}
+-	if cfg.DefaultWarehouse == "" {
+-		t.Fatal("shipped config has no default warehouse")
++	if cfg.DefaultDepot == "" {
++		t.Fatal("shipped config has no default depot")
+ 	}
+ }
+diff --git a/docs/API.md b/docs/API.md
+index 09a4479..289c140 100644
+--- a/docs/API.md
++++ b/docs/API.md
+@@ -2,19 +2,19 @@
+ 
+ All bodies are JSON. Errors are `{"error": "<message>"}`.
+ 
+-## Warehouses
++## Depots
+ 
+-- `GET /warehouses` returns `{"warehouses": [...]}` sorted by code.
+-- `PUT /warehouses/{code}` with `{"name": "...", "capacity": 100}` creates or replaces a warehouse. The code must match `^[A-Z][A-Z0-9-]{1,15}$`.
+-- `GET /warehouses/{code}` returns one warehouse, or 404 `warehouse not found`.
+-- `DELETE /warehouses/{code}` returns 204. It returns 409 while the warehouse still holds items.
++- `GET /depots` returns `{"depots": [...]}` sorted by code.
++- `PUT /depots/{code}` with `{"name": "...", "capacity": 100}` creates or replaces a depot. The code must match `^[A-Z][A-Z0-9-]{1,15}$`.
++- `GET /depots/{code}` returns one depot, or 404 `depot not found`.
++- `DELETE /depots/{code}` returns 204. It returns 409 while the depot still holds items.
+ 
+ ## Items
+ 
+-- `POST /items` with `{"id": "...", "name": "...", "warehouse": "MAIN", "qty": 3, "tags": ["a"]}` returns 201. It returns 409 when the warehouse is full and 404 when the warehouse does not exist.
+-- `GET /items?warehouse=MAIN` lists items, sorted by id. Without the parameter it lists all items.
++- `POST /items` with `{"id": "...", "name": "...", "depot": "MAIN", "qty": 3, "tags": ["a"]}` returns 201. It returns 409 when the depot is full and 404 when the depot does not exist.
++- `GET /items?depot=MAIN` lists items, sorted by id. Without the parameter it lists all items.
+ - `GET /items/{id}` and `DELETE /items/{id}`.
+ 
+ ## Reports
+ 
+-- `GET /reports/warehouse-totals` returns `{"totals": [{"warehouse": "MAIN", "items": 2, "units": 7, "capacity": 100}]}`.
++- `GET /reports/depot-totals` returns `{"totals": [{"depot": "MAIN", "items": 2, "units": 7, "capacity": 100}]}`.
+diff --git a/errors.go b/errors.go
+index 1a13126..10a1aa0 100644
+--- a/errors.go
++++ b/errors.go
+@@ -3,9 +3,9 @@ package stockroom
+ import "errors"
+ 
+ var (
+-	ErrWarehouseNotFound = errors.New("warehouse not found")
+-	ErrItemNotFound      = errors.New("item not found")
+-	ErrWarehouseFull     = errors.New("warehouse is full")
+-	ErrWarehouseInUse    = errors.New("warehouse still holds items")
+-	ErrInvalid           = errors.New("invalid input")
++	ErrDepotNotFound = errors.New("depot not found")
++	ErrItemNotFound  = errors.New("item not found")
++	ErrDepotFull     = errors.New("depot is full")
++	ErrDepotInUse    = errors.New("depot still holds items")
++	ErrInvalid       = errors.New("invalid input")
+ )
+diff --git a/handler.go b/handler.go
+index 52a6ed7..958d4f1 100644
+--- a/handler.go
++++ b/handler.go
+@@ -12,15 +12,15 @@ func NewHandler(store Store, logw io.Writer) http.Handler {
+ 	svc := NewService(store, nil)
+ 	h := &handlers{svc: svc, store: store}
+ 	mux := http.NewServeMux()
+-	mux.HandleFunc("GET /warehouses", h.listWarehouses)
+-	mux.HandleFunc("PUT /warehouses/{code}", h.putWarehouse)
+-	mux.HandleFunc("GET /warehouses/{code}", h.getWarehouse)
+-	mux.HandleFunc("DELETE /warehouses/{code}", h.deleteWarehouse)
++	mux.HandleFunc("GET /depots", h.listDepots)
++	mux.HandleFunc("PUT /depots/{code}", h.putDepot)
++	mux.HandleFunc("GET /depots/{code}", h.getDepot)
++	mux.HandleFunc("DELETE /depots/{code}", h.deleteDepot)
+ 	mux.HandleFunc("POST /items", h.postItem)
+ 	mux.HandleFunc("GET /items", h.listItems)
+ 	mux.HandleFunc("GET /items/{id}", h.getItem)
+ 	mux.HandleFunc("DELETE /items/{id}", h.deleteItem)
+-	mux.HandleFunc("GET /reports/warehouse-totals", h.warehouseTotals)
++	mux.HandleFunc("GET /reports/depot-totals", h.depotTotals)
+ 	if logw == nil {
+ 		return mux
+ 	}
+@@ -41,9 +41,9 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
+ func writeError(w http.ResponseWriter, err error) {
+ 	status := http.StatusInternalServerError
+ 	switch {
+-	case errors.Is(err, ErrWarehouseNotFound), errors.Is(err, ErrItemNotFound):
++	case errors.Is(err, ErrDepotNotFound), errors.Is(err, ErrItemNotFound):
+ 		status = http.StatusNotFound
+-	case errors.Is(err, ErrWarehouseFull), errors.Is(err, ErrWarehouseInUse):
++	case errors.Is(err, ErrDepotFull), errors.Is(err, ErrDepotInUse):
+ 		status = http.StatusConflict
+ 	case errors.Is(err, ErrInvalid):
+ 		status = http.StatusBadRequest
+diff --git a/handler_depot.go b/handler_depot.go
+new file mode 100644
+index 0000000..2c4ed20
+--- /dev/null
++++ b/handler_depot.go
+@@ -0,0 +1,53 @@
++package stockroom
++
++import "net/http"
++
++func (h *handlers) listDepots(w http.ResponseWriter, r *http.Request) {
++	list, err := h.store.ListDepots()
++	if err != nil {
++		writeError(w, err)
++		return
++	}
++	writeJSON(w, http.StatusOK, map[string]any{"depots": list})
++}
++
++func (h *handlers) putDepot(w http.ResponseWriter, r *http.Request) {
++	var in Depot
++	if err := decode(r, &in); err != nil {
++		writeError(w, err)
++		return
++	}
++	in.Code = r.PathValue("code")
++	out, err := h.svc.AddDepot(in)
++	if err != nil {
++		writeError(w, err)
++		return
++	}
++	writeJSON(w, http.StatusOK, out)
++}
++
++func (h *handlers) getDepot(w http.ResponseWriter, r *http.Request) {
++	out, err := h.store.GetDepot(r.PathValue("code"))
++	if err != nil {
++		writeError(w, err)
++		return
++	}
++	writeJSON(w, http.StatusOK, out)
++}
++
++func (h *handlers) deleteDepot(w http.ResponseWriter, r *http.Request) {
++	if err := h.store.DeleteDepot(r.PathValue("code")); err != nil {
++		writeError(w, err)
++		return
++	}
++	w.WriteHeader(http.StatusNoContent)
++}
++
++func (h *handlers) depotTotals(w http.ResponseWriter, r *http.Request) {
++	totals, err := h.svc.DepotTotals()
++	if err != nil {
++		writeError(w, err)
++		return
++	}
++	writeJSON(w, http.StatusOK, map[string]any{"totals": totals})
++}
+diff --git a/handler_item.go b/handler_item.go
+index 4f897eb..6a515d8 100644
+--- a/handler_item.go
++++ b/handler_item.go
+@@ -17,7 +17,7 @@ func (h *handlers) postItem(w http.ResponseWriter, r *http.Request) {
+ }
+ 
+ func (h *handlers) listItems(w http.ResponseWriter, r *http.Request) {
+-	list, err := h.store.ListItems(r.URL.Query().Get("warehouse"))
++	list, err := h.store.ListItems(r.URL.Query().Get("depot"))
+ 	if err != nil {
+ 		writeError(w, err)
+ 		return
+diff --git a/handler_test.go b/handler_test.go
+index f0cb6a1..14e9da1 100644
+--- a/handler_test.go
++++ b/handler_test.go
+@@ -21,39 +21,39 @@ func newTestHandler(t *testing.T) (http.Handler, *bytes.Buffer) {
+ 	t.Helper()
+ 	var logs bytes.Buffer
+ 	h := NewHandler(NewMemStore(), &logs)
+-	if r := do(t, h, "PUT", "/warehouses/MAIN", `{"name":"Main","capacity":10}`); r.Code != 200 {
+-		t.Fatalf("seed warehouse: %d %s", r.Code, r.Body)
++	if r := do(t, h, "PUT", "/depots/MAIN", `{"name":"Main","capacity":10}`); r.Code != 200 {
++		t.Fatalf("seed depot: %d %s", r.Code, r.Body)
+ 	}
+ 	return h, &logs
+ }
+ 
+-func TestWarehouseCRUD(t *testing.T) {
++func TestDepotCRUD(t *testing.T) {
+ 	h, _ := newTestHandler(t)
+-	r := do(t, h, "GET", "/warehouses/MAIN", "")
++	r := do(t, h, "GET", "/depots/MAIN", "")
+ 	if r.Code != 200 || !strings.Contains(r.Body.String(), `"capacity":10`) {
+ 		t.Fatalf("get: %d %s", r.Code, r.Body)
+ 	}
+-	r = do(t, h, "GET", "/warehouses", "")
+-	var list struct{ Warehouses []Warehouse }
+-	if err := json.Unmarshal(r.Body.Bytes(), &list); err != nil || len(list.Warehouses) != 1 {
++	r = do(t, h, "GET", "/depots", "")
++	var list struct{ Depots []Depot }
++	if err := json.Unmarshal(r.Body.Bytes(), &list); err != nil || len(list.Depots) != 1 {
+ 		t.Fatalf("list: %v %s", err, r.Body)
+ 	}
+-	if r = do(t, h, "DELETE", "/warehouses/MAIN", ""); r.Code != 204 {
++	if r = do(t, h, "DELETE", "/depots/MAIN", ""); r.Code != 204 {
+ 		t.Fatalf("delete: %d", r.Code)
+ 	}
+-	r = do(t, h, "GET", "/warehouses/MAIN", "")
+-	if r.Code != 404 || !strings.Contains(r.Body.String(), "warehouse not found") {
++	r = do(t, h, "GET", "/depots/MAIN", "")
++	if r.Code != 404 || !strings.Contains(r.Body.String(), "depot not found") {
+ 		t.Fatalf("after delete: %d %s", r.Code, r.Body)
+ 	}
+ }
+ 
+-func TestPutWarehouseRejectsBadInput(t *testing.T) {
++func TestPutDepotRejectsBadInput(t *testing.T) {
+ 	h, _ := newTestHandler(t)
+ 	for _, c := range []struct{ path, body string }{
+-		{"/warehouses/bad", `{"name":"n","capacity":1}`},
+-		{"/warehouses/OK", `{"name":"n","capacity":0}`},
+-		{"/warehouses/OK", `{"name":"n","capacity":1,"extra":true}`},
+-		{"/warehouses/OK", `not json`},
++		{"/depots/bad", `{"name":"n","capacity":1}`},
++		{"/depots/OK", `{"name":"n","capacity":0}`},
++		{"/depots/OK", `{"name":"n","capacity":1,"extra":true}`},
++		{"/depots/OK", `not json`},
+ 	} {
+ 		if r := do(t, h, "PUT", c.path, c.body); r.Code != 400 {
+ 			t.Errorf("%s %s: got %d", c.path, c.body, r.Code)
+@@ -63,13 +63,13 @@ func TestPutWarehouseRejectsBadInput(t *testing.T) {
+ 
+ func TestItemLifecycle(t *testing.T) {
+ 	h, _ := newTestHandler(t)
+-	r := do(t, h, "POST", "/items", `{"id":"i1","name":"bolt","warehouse":"MAIN","qty":3,"tags":["m6"]}`)
++	r := do(t, h, "POST", "/items", `{"id":"i1","name":"bolt","depot":"MAIN","qty":3,"tags":["m6"]}`)
+ 	if r.Code != 201 {
+ 		t.Fatalf("post: %d %s", r.Code, r.Body)
+ 	}
+ 	r = do(t, h, "GET", "/items/i1", "")
+ 	var it Item
+-	if err := json.Unmarshal(r.Body.Bytes(), &it); err != nil || it.Warehouse != "MAIN" || it.Qty != 3 {
++	if err := json.Unmarshal(r.Body.Bytes(), &it); err != nil || it.Depot != "MAIN" || it.Qty != 3 {
+ 		t.Fatalf("get: %v %+v", err, it)
+ 	}
+ 	if r = do(t, h, "DELETE", "/items/i1", ""); r.Code != 204 {
+@@ -82,41 +82,41 @@ func TestItemLifecycle(t *testing.T) {
+ 
+ func TestPostItemErrors(t *testing.T) {
+ 	h, _ := newTestHandler(t)
+-	if r := do(t, h, "POST", "/items", `{"id":"i1","name":"b","warehouse":"NOPE","qty":1}`); r.Code != 404 {
+-		t.Errorf("unknown warehouse: %d", r.Code)
++	if r := do(t, h, "POST", "/items", `{"id":"i1","name":"b","depot":"NOPE","qty":1}`); r.Code != 404 {
++		t.Errorf("unknown depot: %d", r.Code)
+ 	}
+-	if r := do(t, h, "POST", "/items", `{"id":"i1","name":"b","warehouse":"MAIN","qty":11}`); r.Code != 409 {
++	if r := do(t, h, "POST", "/items", `{"id":"i1","name":"b","depot":"MAIN","qty":11}`); r.Code != 409 {
+ 		t.Errorf("full: %d", r.Code)
+ 	}
+-	if r := do(t, h, "POST", "/items", `{"id":"","name":"b","warehouse":"MAIN","qty":1}`); r.Code != 400 {
++	if r := do(t, h, "POST", "/items", `{"id":"","name":"b","depot":"MAIN","qty":1}`); r.Code != 400 {
+ 		t.Errorf("invalid: %d", r.Code)
+ 	}
+ }
+ 
+-func TestListItemsByWarehouse(t *testing.T) {
++func TestListItemsByDepot(t *testing.T) {
+ 	h, _ := newTestHandler(t)
+-	do(t, h, "PUT", "/warehouses/AUX", `{"name":"Aux","capacity":10}`)
+-	do(t, h, "POST", "/items", `{"id":"i1","name":"a","warehouse":"MAIN","qty":1}`)
+-	do(t, h, "POST", "/items", `{"id":"i2","name":"b","warehouse":"AUX","qty":1}`)
+-	r := do(t, h, "GET", "/items?warehouse=AUX", "")
++	do(t, h, "PUT", "/depots/AUX", `{"name":"Aux","capacity":10}`)
++	do(t, h, "POST", "/items", `{"id":"i1","name":"a","depot":"MAIN","qty":1}`)
++	do(t, h, "POST", "/items", `{"id":"i2","name":"b","depot":"AUX","qty":1}`)
++	r := do(t, h, "GET", "/items?depot=AUX", "")
+ 	var out struct{ Items []Item }
+ 	if err := json.Unmarshal(r.Body.Bytes(), &out); err != nil || len(out.Items) != 1 || out.Items[0].ID != "i2" {
+ 		t.Fatalf("got %v %s", err, r.Body)
+ 	}
+ }
+ 
+-func TestDeleteWarehouseWithItemsConflicts(t *testing.T) {
++func TestDeleteDepotWithItemsConflicts(t *testing.T) {
+ 	h, _ := newTestHandler(t)
+-	do(t, h, "POST", "/items", `{"id":"i1","name":"a","warehouse":"MAIN","qty":1}`)
+-	if r := do(t, h, "DELETE", "/warehouses/MAIN", ""); r.Code != 409 {
++	do(t, h, "POST", "/items", `{"id":"i1","name":"a","depot":"MAIN","qty":1}`)
++	if r := do(t, h, "DELETE", "/depots/MAIN", ""); r.Code != 409 {
+ 		t.Fatalf("got %d", r.Code)
+ 	}
+ }
+ 
+ func TestTotalsReport(t *testing.T) {
+ 	h, _ := newTestHandler(t)
+-	do(t, h, "POST", "/items", `{"id":"i1","name":"a","warehouse":"MAIN","qty":4}`)
+-	r := do(t, h, "GET", "/reports/warehouse-totals", "")
++	do(t, h, "POST", "/items", `{"id":"i1","name":"a","depot":"MAIN","qty":4}`)
++	r := do(t, h, "GET", "/reports/depot-totals", "")
+ 	if r.Code != 200 || !strings.Contains(r.Body.String(), `"units":4`) {
+ 		t.Fatalf("got %d %s", r.Code, r.Body)
+ 	}
+@@ -124,15 +124,15 @@ func TestTotalsReport(t *testing.T) {
+ 
+ func TestRequestLog(t *testing.T) {
+ 	h, logs := newTestHandler(t)
+-	do(t, h, "GET", "/items?warehouse=MAIN", "")
+-	if !strings.Contains(logs.String(), "GET /items 200") || !strings.Contains(logs.String(), "warehouse=MAIN") {
++	do(t, h, "GET", "/items?depot=MAIN", "")
++	if !strings.Contains(logs.String(), "GET /items 200") || !strings.Contains(logs.String(), "depot=MAIN") {
+ 		t.Fatalf("log: %q", logs.String())
+ 	}
+ }
+ 
+ func TestNilLogWriter(t *testing.T) {
+ 	h := NewHandler(NewMemStore(), nil)
+-	if r := do(t, h, "GET", "/warehouses", ""); r.Code != 200 {
++	if r := do(t, h, "GET", "/depots", ""); r.Code != 200 {
+ 		t.Fatalf("got %d", r.Code)
+ 	}
+ }
+diff --git a/handler_warehouse.go b/handler_warehouse.go
+deleted file mode 100644
+index b595cbf..0000000
+--- a/handler_warehouse.go
++++ /dev/null
+@@ -1,53 +0,0 @@
+-package stockroom
+-
+-import "net/http"
+-
+-func (h *handlers) listWarehouses(w http.ResponseWriter, r *http.Request) {
+-	list, err := h.store.ListWarehouses()
+-	if err != nil {
+-		writeError(w, err)
+-		return
+-	}
+-	writeJSON(w, http.StatusOK, map[string]any{"warehouses": list})
+-}
+-
+-func (h *handlers) putWarehouse(w http.ResponseWriter, r *http.Request) {
+-	var in Warehouse
+-	if err := decode(r, &in); err != nil {
+-		writeError(w, err)
+-		return
+-	}
+-	in.Code = r.PathValue("code")
+-	out, err := h.svc.AddWarehouse(in)
+-	if err != nil {
+-		writeError(w, err)
+-		return
+-	}
+-	writeJSON(w, http.StatusOK, out)
+-}
+-
+-func (h *handlers) getWarehouse(w http.ResponseWriter, r *http.Request) {
+-	out, err := h.store.GetWarehouse(r.PathValue("code"))
+-	if err != nil {
+-		writeError(w, err)
+-		return
+-	}
+-	writeJSON(w, http.StatusOK, out)
+-}
+-
+-func (h *handlers) deleteWarehouse(w http.ResponseWriter, r *http.Request) {
+-	if err := h.store.DeleteWarehouse(r.PathValue("code")); err != nil {
+-		writeError(w, err)
+-		return
+-	}
+-	w.WriteHeader(http.StatusNoContent)
+-}
+-
+-func (h *handlers) warehouseTotals(w http.ResponseWriter, r *http.Request) {
+-	totals, err := h.svc.WarehouseTotals()
+-	if err != nil {
+-		writeError(w, err)
+-		return
+-	}
+-	writeJSON(w, http.StatusOK, map[string]any{"totals": totals})
+-}
+diff --git a/memstore.go b/memstore.go
+index 211ad2c..067f7c6 100644
+--- a/memstore.go
++++ b/memstore.go
+@@ -7,67 +7,67 @@ import (
+ 
+ // MemStore is an in-memory Store.
+ type MemStore struct {
+-	mu         sync.RWMutex
+-	warehouses map[string]Warehouse
+-	items      map[string]Item
++	mu     sync.RWMutex
++	depots map[string]Depot
++	items  map[string]Item
+ }
+ 
+ // NewMemStore returns an empty MemStore.
+ func NewMemStore() *MemStore {
+ 	return &MemStore{
+-		warehouses: map[string]Warehouse{},
+-		items:      map[string]Item{},
++		depots: map[string]Depot{},
++		items:  map[string]Item{},
+ 	}
+ }
+ 
+-func (m *MemStore) PutWarehouse(w Warehouse) error {
++func (m *MemStore) PutDepot(w Depot) error {
+ 	m.mu.Lock()
+ 	defer m.mu.Unlock()
+-	m.warehouses[w.Code] = w
++	m.depots[w.Code] = w
+ 	return nil
+ }
+ 
+-func (m *MemStore) GetWarehouse(code string) (Warehouse, error) {
++func (m *MemStore) GetDepot(code string) (Depot, error) {
+ 	m.mu.RLock()
+ 	defer m.mu.RUnlock()
+-	w, ok := m.warehouses[code]
++	w, ok := m.depots[code]
+ 	if !ok {
+-		return Warehouse{}, ErrWarehouseNotFound
++		return Depot{}, ErrDepotNotFound
+ 	}
+ 	return w, nil
+ }
+ 
+-func (m *MemStore) ListWarehouses() ([]Warehouse, error) {
++func (m *MemStore) ListDepots() ([]Depot, error) {
+ 	m.mu.RLock()
+ 	defer m.mu.RUnlock()
+-	out := make([]Warehouse, 0, len(m.warehouses))
+-	for _, w := range m.warehouses {
++	out := make([]Depot, 0, len(m.depots))
++	for _, w := range m.depots {
+ 		out = append(out, w)
+ 	}
+ 	sort.Slice(out, func(i, j int) bool { return out[i].Code < out[j].Code })
+ 	return out, nil
+ }
+ 
+-func (m *MemStore) DeleteWarehouse(code string) error {
++func (m *MemStore) DeleteDepot(code string) error {
+ 	m.mu.Lock()
+ 	defer m.mu.Unlock()
+-	if _, ok := m.warehouses[code]; !ok {
+-		return ErrWarehouseNotFound
++	if _, ok := m.depots[code]; !ok {
++		return ErrDepotNotFound
+ 	}
+ 	for _, it := range m.items {
+-		if it.Warehouse == code {
+-			return ErrWarehouseInUse
++		if it.Depot == code {
++			return ErrDepotInUse
+ 		}
+ 	}
+-	delete(m.warehouses, code)
++	delete(m.depots, code)
+ 	return nil
+ }
+ 
+ func (m *MemStore) PutItem(it Item) error {
+ 	m.mu.Lock()
+ 	defer m.mu.Unlock()
+-	if _, ok := m.warehouses[it.Warehouse]; !ok {
+-		return ErrWarehouseNotFound
++	if _, ok := m.depots[it.Depot]; !ok {
++		return ErrDepotNotFound
+ 	}
+ 	m.items[it.ID] = it
+ 	return nil
+@@ -83,13 +83,13 @@ func (m *MemStore) GetItem(id string) (Item, error) {
+ 	return it, nil
+ }
+ 
+-// ListItems returns items sorted by ID. An empty warehouse code means all.
+-func (m *MemStore) ListItems(warehouse string) ([]Item, error) {
++// ListItems returns items sorted by ID. An empty depot code means all.
++func (m *MemStore) ListItems(depot string) ([]Item, error) {
+ 	m.mu.RLock()
+ 	defer m.mu.RUnlock()
+ 	out := make([]Item, 0, len(m.items))
+ 	for _, it := range m.items {
+-		if warehouse == "" || it.Warehouse == warehouse {
++		if depot == "" || it.Depot == depot {
+ 			out = append(out, it)
+ 		}
+ 	}
+diff --git a/memstore_test.go b/memstore_test.go
+index e0c2c1d..4db0bec 100644
+--- a/memstore_test.go
++++ b/memstore_test.go
+@@ -8,16 +8,16 @@ import (
+ func seeded(t *testing.T) *MemStore {
+ 	t.Helper()
+ 	s := NewMemStore()
+-	for _, w := range []Warehouse{{"B2", "Back", 50}, {"A1", "Front", 100}} {
+-		if err := s.PutWarehouse(w); err != nil {
++	for _, w := range []Depot{{"B2", "Back", 50}, {"A1", "Front", 100}} {
++		if err := s.PutDepot(w); err != nil {
+ 			t.Fatal(err)
+ 		}
+ 	}
+ 	return s
+ }
+ 
+-func TestMemStoreWarehousesSorted(t *testing.T) {
+-	list, err := seeded(t).ListWarehouses()
++func TestMemStoreDepotsSorted(t *testing.T) {
++	list, err := seeded(t).ListDepots()
+ 	if err != nil {
+ 		t.Fatal(err)
+ 	}
+@@ -26,16 +26,16 @@ func TestMemStoreWarehousesSorted(t *testing.T) {
+ 	}
+ }
+ 
+-func TestMemStoreGetMissingWarehouse(t *testing.T) {
+-	_, err := seeded(t).GetWarehouse("ZZ")
+-	if !errors.Is(err, ErrWarehouseNotFound) {
++func TestMemStoreGetMissingDepot(t *testing.T) {
++	_, err := seeded(t).GetDepot("ZZ")
++	if !errors.Is(err, ErrDepotNotFound) {
+ 		t.Fatalf("got %v", err)
+ 	}
+ }
+ 
+-func TestMemStoreItemNeedsWarehouse(t *testing.T) {
+-	err := seeded(t).PutItem(Item{ID: "i1", Name: "n", Warehouse: "ZZ"})
+-	if !errors.Is(err, ErrWarehouseNotFound) {
++func TestMemStoreItemNeedsDepot(t *testing.T) {
++	err := seeded(t).PutItem(Item{ID: "i1", Name: "n", Depot: "ZZ"})
++	if !errors.Is(err, ErrDepotNotFound) {
+ 		t.Fatalf("got %v", err)
+ 	}
+ }
+@@ -43,9 +43,9 @@ func TestMemStoreItemNeedsWarehouse(t *testing.T) {
+ func TestMemStoreListItemsFilter(t *testing.T) {
+ 	s := seeded(t)
+ 	for _, it := range []Item{
+-		{ID: "i2", Name: "b", Warehouse: "B2", Qty: 1},
+-		{ID: "i1", Name: "a", Warehouse: "A1", Qty: 2},
+-		{ID: "i3", Name: "c", Warehouse: "A1", Qty: 3},
++		{ID: "i2", Name: "b", Depot: "B2", Qty: 1},
++		{ID: "i1", Name: "a", Depot: "A1", Qty: 2},
++		{ID: "i3", Name: "c", Depot: "A1", Qty: 3},
+ 	} {
+ 		if err := s.PutItem(it); err != nil {
+ 			t.Fatal(err)
+@@ -61,21 +61,21 @@ func TestMemStoreListItemsFilter(t *testing.T) {
+ 	}
+ }
+ 
+-func TestMemStoreDeleteWarehouseInUse(t *testing.T) {
++func TestMemStoreDeleteDepotInUse(t *testing.T) {
+ 	s := seeded(t)
+-	if err := s.PutItem(Item{ID: "i1", Name: "a", Warehouse: "A1", Qty: 1}); err != nil {
++	if err := s.PutItem(Item{ID: "i1", Name: "a", Depot: "A1", Qty: 1}); err != nil {
+ 		t.Fatal(err)
+ 	}
+-	if err := s.DeleteWarehouse("A1"); !errors.Is(err, ErrWarehouseInUse) {
++	if err := s.DeleteDepot("A1"); !errors.Is(err, ErrDepotInUse) {
+ 		t.Fatalf("got %v", err)
+ 	}
+ 	if err := s.DeleteItem("i1"); err != nil {
+ 		t.Fatal(err)
+ 	}
+-	if err := s.DeleteWarehouse("A1"); err != nil {
++	if err := s.DeleteDepot("A1"); err != nil {
+ 		t.Fatal(err)
+ 	}
+-	if err := s.DeleteWarehouse("A1"); !errors.Is(err, ErrWarehouseNotFound) {
++	if err := s.DeleteDepot("A1"); !errors.Is(err, ErrDepotNotFound) {
+ 		t.Fatalf("got %v", err)
+ 	}
+ }
+diff --git a/middleware.go b/middleware.go
+index 3714581..4ea6d1e 100644
+--- a/middleware.go
++++ b/middleware.go
+@@ -19,7 +19,7 @@ func (r *statusRecorder) WriteHeader(code int) {
+ }
+ 
+ // logRequests writes one line per request to w: method, path, status.
+-// A request that names a warehouse in the query is logged with it.
++// A request that names a depot in the query is logged with it.
+ func logRequests(w io.Writer, next http.Handler) http.Handler {
+ 	var mu sync.Mutex
+ 	return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+@@ -27,8 +27,8 @@ func logRequests(w io.Writer, next http.Handler) http.Handler {
+ 		start := time.Now()
+ 		next.ServeHTTP(rec, r)
+ 		line := fmt.Sprintf("%s %s %d %s", r.Method, r.URL.Path, rec.status, time.Since(start).Round(time.Millisecond))
+-		if wh := r.URL.Query().Get("warehouse"); wh != "" {
+-			line += " warehouse=" + wh
++		if wh := r.URL.Query().Get("depot"); wh != "" {
++			line += " depot=" + wh
+ 		}
+ 		mu.Lock()
+ 		defer mu.Unlock()
+diff --git a/model.go b/model.go
+index 1522bd8..30ebdc0 100644
+--- a/model.go
++++ b/model.go
+@@ -2,27 +2,27 @@ package stockroom
+ 
+ import "time"
+ 
+-// Warehouse is a physical place where stock is kept.
+-type Warehouse struct {
++// Depot is a physical place where stock is kept.
++type Depot struct {
+ 	Code     string `json:"code"`
+ 	Name     string `json:"name"`
+ 	Capacity int    `json:"capacity"`
+ }
+ 
+-// Item is a stocked product held in one warehouse.
++// Item is a stocked product held in one depot.
+ type Item struct {
+ 	ID        string    `json:"id"`
+ 	Name      string    `json:"name"`
+-	Warehouse string    `json:"warehouse"`
++	Depot     string    `json:"depot"`
+ 	Qty       int       `json:"qty"`
+ 	Tags      []string  `json:"tags,omitempty"`
+ 	UpdatedAt time.Time `json:"updated_at"`
+ }
+ 
+-// WarehouseTotal is the stock summary of one warehouse.
+-type WarehouseTotal struct {
+-	Warehouse string `json:"warehouse"`
+-	Items     int    `json:"items"`
+-	Units     int    `json:"units"`
+-	Capacity  int    `json:"capacity"`
++// DepotTotal is the stock summary of one depot.
++type DepotTotal struct {
++	Depot    string `json:"depot"`
++	Items    int    `json:"items"`
++	Units    int    `json:"units"`
++	Capacity int    `json:"capacity"`
+ }
+diff --git a/report.go b/report.go
+index eb00831..667358a 100644
+--- a/report.go
++++ b/report.go
+@@ -1,18 +1,18 @@
+ package stockroom
+ 
+-// WarehouseTotals sums items and units for every warehouse, sorted by code.
+-func (s *Service) WarehouseTotals() ([]WarehouseTotal, error) {
+-	warehouses, err := s.store.ListWarehouses()
++// DepotTotals sums items and units for every depot, sorted by code.
++func (s *Service) DepotTotals() ([]DepotTotal, error) {
++	depots, err := s.store.ListDepots()
+ 	if err != nil {
+ 		return nil, err
+ 	}
+-	out := make([]WarehouseTotal, 0, len(warehouses))
+-	for _, w := range warehouses {
++	out := make([]DepotTotal, 0, len(depots))
++	for _, w := range depots {
+ 		items, err := s.store.ListItems(w.Code)
+ 		if err != nil {
+ 			return nil, err
+ 		}
+-		t := WarehouseTotal{Warehouse: w.Code, Items: len(items), Capacity: w.Capacity}
++		t := DepotTotal{Depot: w.Code, Items: len(items), Capacity: w.Capacity}
+ 		for _, it := range items {
+ 			t.Units += it.Qty
+ 		}
+diff --git a/service.go b/service.go
+index 22e83ee..ddc475b 100644
+--- a/service.go
++++ b/service.go
+@@ -16,16 +16,16 @@ func NewService(store Store, now func() time.Time) *Service {
+ 	return &Service{store: store, now: now}
+ }
+ 
+-// AddItem stores an item after checking the warehouse has room for it.
++// AddItem stores an item after checking the depot has room for it.
+ func (s *Service) AddItem(it Item) (Item, error) {
+ 	if err := validateItem(it); err != nil {
+ 		return Item{}, err
+ 	}
+-	w, err := s.store.GetWarehouse(it.Warehouse)
++	w, err := s.store.GetDepot(it.Depot)
+ 	if err != nil {
+ 		return Item{}, err
+ 	}
+-	items, err := s.store.ListItems(it.Warehouse)
++	items, err := s.store.ListItems(it.Depot)
+ 	if err != nil {
+ 		return Item{}, err
+ 	}
+@@ -36,7 +36,7 @@ func (s *Service) AddItem(it Item) (Item, error) {
+ 		}
+ 	}
+ 	if used+it.Qty > w.Capacity {
+-		return Item{}, ErrWarehouseFull
++		return Item{}, ErrDepotFull
+ 	}
+ 	it.UpdatedAt = s.now().UTC()
+ 	if err := s.store.PutItem(it); err != nil {
+@@ -45,13 +45,13 @@ func (s *Service) AddItem(it Item) (Item, error) {
+ 	return it, nil
+ }
+ 
+-// AddWarehouse validates and stores a warehouse.
+-func (s *Service) AddWarehouse(w Warehouse) (Warehouse, error) {
+-	if err := validateWarehouse(w); err != nil {
+-		return Warehouse{}, err
++// AddDepot validates and stores a depot.
++func (s *Service) AddDepot(w Depot) (Depot, error) {
++	if err := validateDepot(w); err != nil {
++		return Depot{}, err
+ 	}
+-	if err := s.store.PutWarehouse(w); err != nil {
+-		return Warehouse{}, err
++	if err := s.store.PutDepot(w); err != nil {
++		return Depot{}, err
+ 	}
+ 	return w, nil
+ }
+diff --git a/service_test.go b/service_test.go
+index 54ebbbe..d4e8594 100644
+--- a/service_test.go
++++ b/service_test.go
+@@ -10,7 +10,7 @@ func newTestService(t *testing.T) *Service {
+ 	t.Helper()
+ 	fixed := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+ 	svc := NewService(NewMemStore(), func() time.Time { return fixed })
+-	if _, err := svc.AddWarehouse(Warehouse{Code: "MAIN", Name: "Main", Capacity: 10}); err != nil {
++	if _, err := svc.AddDepot(Depot{Code: "MAIN", Name: "Main", Capacity: 10}); err != nil {
+ 		t.Fatal(err)
+ 	}
+ 	return svc
+@@ -18,7 +18,7 @@ func newTestService(t *testing.T) *Service {
+ 
+ func TestAddItemStampsTime(t *testing.T) {
+ 	svc := newTestService(t)
+-	it, err := svc.AddItem(Item{ID: "i1", Name: "bolt", Warehouse: "MAIN", Qty: 4})
++	it, err := svc.AddItem(Item{ID: "i1", Name: "bolt", Depot: "MAIN", Qty: 4})
+ 	if err != nil {
+ 		t.Fatal(err)
+ 	}
+@@ -29,23 +29,23 @@ func TestAddItemStampsTime(t *testing.T) {
+ 
+ func TestAddItemCapacity(t *testing.T) {
+ 	svc := newTestService(t)
+-	if _, err := svc.AddItem(Item{ID: "i1", Name: "bolt", Warehouse: "MAIN", Qty: 8}); err != nil {
++	if _, err := svc.AddItem(Item{ID: "i1", Name: "bolt", Depot: "MAIN", Qty: 8}); err != nil {
+ 		t.Fatal(err)
+ 	}
+-	_, err := svc.AddItem(Item{ID: "i2", Name: "nut", Warehouse: "MAIN", Qty: 3})
+-	if !errors.Is(err, ErrWarehouseFull) {
++	_, err := svc.AddItem(Item{ID: "i2", Name: "nut", Depot: "MAIN", Qty: 3})
++	if !errors.Is(err, ErrDepotFull) {
+ 		t.Fatalf("got %v", err)
+ 	}
+ 	// Replacing an item does not count its old quantity twice.
+-	if _, err := svc.AddItem(Item{ID: "i1", Name: "bolt", Warehouse: "MAIN", Qty: 10}); err != nil {
++	if _, err := svc.AddItem(Item{ID: "i1", Name: "bolt", Depot: "MAIN", Qty: 10}); err != nil {
+ 		t.Fatalf("replace: %v", err)
+ 	}
+ }
+ 
+-func TestAddItemUnknownWarehouse(t *testing.T) {
++func TestAddItemUnknownDepot(t *testing.T) {
+ 	svc := newTestService(t)
+-	_, err := svc.AddItem(Item{ID: "i1", Name: "bolt", Warehouse: "NOPE", Qty: 1})
+-	if !errors.Is(err, ErrWarehouseNotFound) {
++	_, err := svc.AddItem(Item{ID: "i1", Name: "bolt", Depot: "NOPE", Qty: 1})
++	if !errors.Is(err, ErrDepotNotFound) {
+ 		t.Fatalf("got %v", err)
+ 	}
+ }
+@@ -56,12 +56,12 @@ func TestValidation(t *testing.T) {
+ 		name string
+ 		run  func() error
+ 	}{
+-		{"bad code", func() error { _, e := svc.AddWarehouse(Warehouse{Code: "x", Name: "n", Capacity: 1}); return e }},
+-		{"no name", func() error { _, e := svc.AddWarehouse(Warehouse{Code: "OK", Capacity: 1}); return e }},
+-		{"zero capacity", func() error { _, e := svc.AddWarehouse(Warehouse{Code: "OK", Name: "n"}); return e }},
+-		{"no id", func() error { _, e := svc.AddItem(Item{Name: "n", Warehouse: "MAIN"}); return e }},
+-		{"negative qty", func() error { _, e := svc.AddItem(Item{ID: "i", Name: "n", Warehouse: "MAIN", Qty: -1}); return e }},
+-		{"no warehouse", func() error { _, e := svc.AddItem(Item{ID: "i", Name: "n"}); return e }},
++		{"bad code", func() error { _, e := svc.AddDepot(Depot{Code: "x", Name: "n", Capacity: 1}); return e }},
++		{"no name", func() error { _, e := svc.AddDepot(Depot{Code: "OK", Capacity: 1}); return e }},
++		{"zero capacity", func() error { _, e := svc.AddDepot(Depot{Code: "OK", Name: "n"}); return e }},
++		{"no id", func() error { _, e := svc.AddItem(Item{Name: "n", Depot: "MAIN"}); return e }},
++		{"negative qty", func() error { _, e := svc.AddItem(Item{ID: "i", Name: "n", Depot: "MAIN", Qty: -1}); return e }},
++		{"no depot", func() error { _, e := svc.AddItem(Item{ID: "i", Name: "n"}); return e }},
+ 	}
+ 	for _, c := range cases {
+ 		if err := c.run(); !errors.Is(err, ErrInvalid) {
+@@ -70,26 +70,26 @@ func TestValidation(t *testing.T) {
+ 	}
+ }
+ 
+-func TestWarehouseTotals(t *testing.T) {
++func TestDepotTotals(t *testing.T) {
+ 	svc := newTestService(t)
+-	if _, err := svc.AddWarehouse(Warehouse{Code: "AUX", Name: "Aux", Capacity: 5}); err != nil {
++	if _, err := svc.AddDepot(Depot{Code: "AUX", Name: "Aux", Capacity: 5}); err != nil {
+ 		t.Fatal(err)
+ 	}
+ 	for _, it := range []Item{
+-		{ID: "i1", Name: "a", Warehouse: "MAIN", Qty: 2},
+-		{ID: "i2", Name: "b", Warehouse: "MAIN", Qty: 5},
++		{ID: "i1", Name: "a", Depot: "MAIN", Qty: 2},
++		{ID: "i2", Name: "b", Depot: "MAIN", Qty: 5},
+ 	} {
+ 		if _, err := svc.AddItem(it); err != nil {
+ 			t.Fatal(err)
+ 		}
+ 	}
+-	got, err := svc.WarehouseTotals()
++	got, err := svc.DepotTotals()
+ 	if err != nil {
+ 		t.Fatal(err)
+ 	}
+-	want := []WarehouseTotal{
+-		{Warehouse: "AUX", Items: 0, Units: 0, Capacity: 5},
+-		{Warehouse: "MAIN", Items: 2, Units: 7, Capacity: 10},
++	want := []DepotTotal{
++		{Depot: "AUX", Items: 0, Units: 0, Capacity: 5},
++		{Depot: "MAIN", Items: 2, Units: 7, Capacity: 10},
+ 	}
+ 	if len(got) != 2 || got[0] != want[0] || got[1] != want[1] {
+ 		t.Fatalf("got %+v", got)
+diff --git a/store.go b/store.go
+index 23de54a..6c81742 100644
+--- a/store.go
++++ b/store.go
+@@ -3,13 +3,13 @@ package stockroom
+ // Store is the persistence boundary. Implementations must be safe for
+ // concurrent use.
+ type Store interface {
+-	PutWarehouse(w Warehouse) error
+-	GetWarehouse(code string) (Warehouse, error)
+-	ListWarehouses() ([]Warehouse, error)
+-	DeleteWarehouse(code string) error
++	PutDepot(w Depot) error
++	GetDepot(code string) (Depot, error)
++	ListDepots() ([]Depot, error)
++	DeleteDepot(code string) error
+ 
+ 	PutItem(it Item) error
+ 	GetItem(id string) (Item, error)
+-	ListItems(warehouse string) ([]Item, error)
++	ListItems(depot string) ([]Item, error)
+ 	DeleteItem(id string) error
+ }
+diff --git a/validate.go b/validate.go
+index bfb17d3..26f9e9e 100644
+--- a/validate.go
++++ b/validate.go
+@@ -8,15 +8,15 @@ import (
+ 
+ var codeRE = regexp.MustCompile(`^[A-Z][A-Z0-9-]{1,15}$`)
+ 
+-func validateWarehouse(w Warehouse) error {
++func validateDepot(w Depot) error {
+ 	if !codeRE.MatchString(w.Code) {
+-		return fmt.Errorf("%w: warehouse code must match %s", ErrInvalid, codeRE)
++		return fmt.Errorf("%w: depot code must match %s", ErrInvalid, codeRE)
+ 	}
+ 	if strings.TrimSpace(w.Name) == "" {
+-		return fmt.Errorf("%w: warehouse name is required", ErrInvalid)
++		return fmt.Errorf("%w: depot name is required", ErrInvalid)
+ 	}
+ 	if w.Capacity < 1 {
+-		return fmt.Errorf("%w: warehouse capacity must be positive", ErrInvalid)
++		return fmt.Errorf("%w: depot capacity must be positive", ErrInvalid)
+ 	}
+ 	return nil
+ }
+@@ -28,8 +28,8 @@ func validateItem(it Item) error {
+ 	if strings.TrimSpace(it.Name) == "" {
+ 		return fmt.Errorf("%w: item name is required", ErrInvalid)
+ 	}
+-	if it.Warehouse == "" {
+-		return fmt.Errorf("%w: item warehouse is required", ErrInvalid)
++	if it.Depot == "" {
++		return fmt.Errorf("%w: item depot is required", ErrInvalid)
+ 	}
+ 	if it.Qty < 0 {
+ 		return fmt.Errorf("%w: item qty must not be negative", ErrInvalid)

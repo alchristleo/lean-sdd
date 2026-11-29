@@ -1,0 +1,3 @@
+# Extended regexes, one per line, matched against "path:line:text" of the old-term grep.
+# A hit that matches any line here is allowed (history, not live code).
+^CHANGELOG\.md:
