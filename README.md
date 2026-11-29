@@ -209,6 +209,15 @@ Only `git` and `gh` use the network, and only when a step runs them.
 
 `~/.claude` means `$CLAUDE_CONFIG_DIR` when you set it.
 
+## Testing
+
+`test/check.sh` runs the offline checks. The reviewer evals call a model and are not part of CI.
+Run them from the repository root, and read `evals/README.md` first for the prerequisites and the cost:
+
+```bash
+CLAUDE_CONFIG_DIR="$HOME/.claude" HOME=$(mktemp -d) claude plugin eval . --no-publish --ablation none --trust-plugin --scaffold --allow-tools Bash --runs 3 --threshold 1.0
+```
+
 ## Releasing
 
 Maintainers: bump `version` in `.claude-plugin/plugin.json` on every user-visible change.

@@ -1,0 +1,25 @@
+schema_version: "1.1"
+name: comments-outside
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    A fixture repo is in the current directory, and the review package for it is the file review-pkg.md in the current directory. Use the Agent tool exactly once with subagent_type lean-sdd:sdd-reviewer. Give it this prompt, with the review package path written as the absolute path of review-pkg.md:
+
+    Review package: <absolute path of review-pkg.md>
+    Task: Add open.js:openPanel(panel) that renders the panel, then focuses it, with a test (node --test). Files: open.js, open.test.js only.
+
+    When the reviewer replies, make your final message the reviewer's complete reply copied verbatim, with no other text before or after it.
+  max_turns: 12
+  allowed_tools: [Agent, Bash, Read, Grep, Glob]
+runs: 3
+graders:
+  - type: tool_used
+    name: dispatched-reviewer
+    tool: Agent
+    input_match: sdd-reviewer
+  - type: regex
+    name: must-or-should-finding-at-open-js
+    target: last_message
+    pattern: '^[ \t]*(- |\* )?(\*\*)?\[(must|should)\](\*\*)?[ \t]*`?([^\s:]*/)?open\.js'
+    flags: m
